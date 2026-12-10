@@ -11,6 +11,16 @@ Open-source, English & Vietnamese-optimized e-reader firmware for the **Read Pic
 > [!IMPORTANT]
 > **First-Time Install (Migrating from stock Read Pico / CrossPoint / DPReader / Chinese Pico Page)**: Version `1.0.0` uses dual 7 MiB OTA partitions (`ota_0` + `ota_1`), auto-resets legacy `PicoPage/settings.toml` & cache on first boot (preserving your books, progress, Wi-Fi, and KOReader sync), and syncs the device RTC from PC build time (UTC+7). For the cleanest switch from other firmwares, run a **Full Clean Install (Erase Flash)** via the [Web Flasher](https://trantrungkienvt.github.io/pico-page-vietnam/) once (your TF card & hardware PMU VCOM are completely safe). From **1.0.0** onward, all future updates install seamlessly over Wi-Fi OTA.
 
+## Screenshots
+
+| Library & Status | Vietnamese Reading | Reading Toolbar | Dark Mode |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/screenshots/library.png" alt="Library" width="190" /> | <img src="docs/images/screenshots/reading.png" alt="Vietnamese Reading" width="190" /> | <img src="docs/images/screenshots/reading-toolbar.png" alt="Reading Toolbar" width="190" /> | <img src="docs/images/screenshots/dark-mode.png" alt="Dark Mode" width="190" /> |
+
+| Controls & 3×3 Touch | File Explorer | Power & Sleep | Sleep Cover |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/screenshots/controls-touch.png" alt="Controls and Touch" width="190" /> | <img src="docs/images/screenshots/file-explorer.png" alt="File Explorer" width="190" /> | <img src="docs/images/screenshots/power-sleep.png" alt="Power and Sleep" width="190" /> | <img src="docs/images/screenshots/sleep-cover.png" alt="Sleep Cover" width="190" /> |
+
 ## What's New in 1.0.0
 
 - **Slim English & Vietnamese-First Firmware (~2.81 MiB, 60% Free in 7 MiB OTA Slot)**: Removed Chinese UI locales, Chinese upload pages, Chinese fallback font (1 MB), and GB18030 tables; optimized with `-Os` (keeping `-O2` on graphics & document hot paths) and common TLS root bundle.
