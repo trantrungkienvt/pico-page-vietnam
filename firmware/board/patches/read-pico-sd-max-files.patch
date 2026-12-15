@@ -1,0 +1,12 @@
+diff --git a/read_pico_sd.c b/read_pico_sd.c
+--- a/read_pico_sd.c
++++ b/read_pico_sd.c
+@@ -114,7 +114,7 @@
+ 
+     const esp_vfs_fat_sdmmc_mount_config_t mount_config = {
+         .format_if_mount_failed = format_if_failed,
+-        .max_files = 8,
++        .max_files = 32,
+         .allocation_unit_size = 16 * 1024,
+     };
+ 

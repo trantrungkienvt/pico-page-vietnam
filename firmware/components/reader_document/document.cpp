@@ -423,10 +423,11 @@ int hex_digit(char c) {
     if (c >= 'A' && c <= 'F') return c - 'A' + 10;
     return -1;
 }
-bool unescape(const std::string& value, std::string& out) {
+bool unescape(std::string_view value, std::string& out) {
     out.clear();
+    out.reserve(value.size());
     for (std::size_t i = 0; i < value.size(); ++i) {
-        unsigned char c = value[i];
+        unsigned char c = static_cast<unsigned char>(value[i]);
         if (c == '%') {
             if (i + 2 >= value.size()) return false;
             const int a = hex_digit(value[i + 1]), b = hex_digit(value[i + 2]);
@@ -438,31 +439,38 @@ bool unescape(const std::string& value, std::string& out) {
     }
     return valid_utf8(out.data(), out.size());
 }
-bool path_parts(const std::string& path, std::string& result) {
-    if (path.empty() || path.front() == '/' || path.find_first_of("\\:\0", 0, 3) != std::string::npos) return false;
-    std::vector<std::string> parts;
+bool path_parts(std::string_view path, std::string& result) {
+    if (path.empty() || path.front() == '/' || path.find_first_of("\\:\0", 0, 3) != std::string_view::npos) return false;
+    std::vector<std::string_view> parts;
     std::size_t start = 0;
     while (start < path.size()) {
-        auto end = path.find('/', start);
-        std::string part = path.substr(start, end == std::string::npos ? end : end - start);
+        const auto end = path.find('/', start);
+        const auto part = path.substr(start, end == std::string_view::npos ? path.size() - start : end - start);
         if (part == "..") { if (parts.empty()) return false; parts.pop_back(); }
-        else if (!part.empty() && part != ".") parts.push_back(std::move(part));
-        if (end == std::string::npos) break;
+        else if (!part.empty() && part != ".") parts.push_back(part);
+        if (end == std::string_view::npos) break;
         start = end + 1;
     }
     result.clear();
-    for (const auto& p : parts) { if (!result.empty()) result += '/'; result += p; }
+    result.reserve(path.size());
+    for (const auto p : parts) { if (!result.empty()) result += '/'; result.append(p.data(), p.size()); }
     return !result.empty() && result.size() <= 511;
 }
-bool resolve(const std::string& base, const std::string& href, std::string& resource, std::string& fragment) {
-    auto hash = href.find('#');
+bool resolve(std::string_view base, std::string_view href, std::string& resource, std::string& fragment) {
+    const auto hash = href.find('#');
     std::string path;
-    if (!unescape(href.substr(0, hash), path) || path.find('?') != std::string::npos) return false;
-    if (!unescape(hash == std::string::npos ? "" : href.substr(hash + 1), fragment)) return false;
-    if (path.empty()) { resource = base; return !base.empty(); }
+    if (!unescape(hash == std::string_view::npos ? href : href.substr(0, hash), path) ||
+        path.find('?') != std::string::npos) return false;
+    if (!unescape(hash == std::string_view::npos ? std::string_view{} : href.substr(hash + 1), fragment)) return false;
+    if (path.empty()) { resource.assign(base.data(), base.size()); return !base.empty(); }
     if (path.front() == '/' || path.find(':') != std::string::npos) return false;
-    auto slash = base.rfind('/');
-    return path_parts((slash == std::string::npos ? "" : base.substr(0, slash + 1)) + path, resource);
+    const auto slash = base.rfind('/');
+    if (slash == std::string_view::npos) return path_parts(path, resource);
+    std::string combined;
+    combined.reserve(slash + 1 + path.size());
+    combined.append(base.data(), slash + 1);
+    combined.append(path);
+    return path_parts(combined, resource);
 }
 std::uint16_t le16(const unsigned char* p) { return p[0] | (p[1] << 8); }
 std::uint32_t le32(const unsigned char* p) {

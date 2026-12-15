@@ -216,7 +216,10 @@ enum Control {
     ContentsJumpDigit0, ContentsJumpDigit1, ContentsJumpDigit2, ContentsJumpDigit3, ContentsJumpDigit4,
     ContentsJumpDigit5, ContentsJumpDigit6, ContentsJumpDigit7, ContentsJumpDigit8, ContentsJumpDigit9,
     FileExplorerOpen = 59000, FileExplorerUp, FileExplorerRefresh, FileExplorerDeleteCancel, FileExplorerDeleteConfirm,
-    FileExplorerRowBase = 59100, FileExplorerDelBase = 59500
+    FileExplorerRowBase = 59100, FileExplorerDelBase = 59500,
+    DownloadFontsOpen = 60000, DownloadFontsRefresh, DownloadFontsCancel,
+    DownloadFontsPrevPage, DownloadFontsNextPage,
+    DownloadFontsGetBase = 60100, DownloadFontsFallbackBase = 60200, DownloadFontsDeleteBase = 60300
 };
 static_assert(ContentsBookmarks < EntryBase);
 struct PageEffectChoice {
@@ -422,7 +425,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     }
     static bool body_cache_room() {
 #ifdef ESP_PLATFORM
-        return heap_caps_get_free_size(MALLOC_CAP_SPIRAM) > 2U * 1024 * 1024 &&
+        return heap_caps_get_free_size(MALLOC_CAP_SPIRAM) > 1536U * 1024 &&
                heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) > 416U * 1024;
 #else
         return true;
@@ -440,8 +443,8 @@ struct ReaderApp::Impl final : DisplayBackend {
         warm_cursor = 0;
         prefetch_done = false;
     }
-    bool prefetch_due() const {
-        return !sleep_cover_deadline && !power_menu_wait && !session.needs_save() && view == View::Reading && !image_viewing && has_book() && card_available && !usb_prepared &&
+    bool prefetch_due(bool allow_unsaved = false) const {
+        return !sleep_cover_deadline && !power_menu_wait && (allow_unsaved || !session.needs_save()) && view == View::Reading && !image_viewing && has_book() && card_available && !usb_prepared &&
                !display.busy() && !deferred && !save_job && !bookmark_job && !foreground_job && !pending_content && !body_images_pending && !prefetch_done;
     }
     void prepare_next(const std::function<bool()>& stop);
@@ -1018,7 +1021,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     std::size_t prepared_chapter_size_bytes = 0;
     bool chapter_prefetch_attempted = false;
     bool chapter_prefetch_cancelled_for_pressure = false;
-    bool chapter_prefetch_due() const;
+    bool chapter_prefetch_due(bool allow_unsaved = false) const;
     void prepare_chapter();
     void finish_chapter(ContentJob& job, PageTurnOrigin origin);
     std::optional<std::chrono::steady_clock::time_point> chapter_feedback_after;
@@ -2279,8 +2282,8 @@ struct ReaderApp::Impl final : DisplayBackend {
     }
     CacheUsage cache_usage() const { return cache_usage(page_index_bytes()); }
     void reclaim_caches();
-    bool background_content_ready() const {
-        return !sleep_cover_deadline && !power_menu_wait && !session.needs_save() && view == View::Reading && !image_viewing && has_book() && card_available && !usb_prepared &&
+    bool background_content_ready(bool allow_unsaved = false) const {
+        return !sleep_cover_deadline && !power_menu_wait && (allow_unsaved || !session.needs_save()) && view == View::Reading && !image_viewing && has_book() && card_available && !usb_prepared &&
                !display.busy() && !deferred && !save_job && !bookmark_job && !foreground_job && !pending_content && !body_images_pending &&
                !cover_job && !pending_covers;
     }
@@ -2314,7 +2317,7 @@ struct ReaderApp::Impl final : DisplayBackend {
 #ifdef ESP_PLATFORM
         const std::size_t text = 4U * (std::min<std::uint32_t>(bytes, 2 * kChapterPartScalars) + 1024);
         return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) >= text + 64U * 1024 &&
-               heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >= text + 2048U * 1024;
+               heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >= text + 1408U * 1024;
 #else
         static_cast<void>(bytes);
         return true;
@@ -3069,6 +3072,36 @@ struct ReaderApp::Impl final : DisplayBackend {
     }
     void draw_update_home(update::Offer offer, int preview_bottom = 700);
     void draw_update();
+    struct FontCatalogEntry {
+        std::string id;
+        std::string name;
+        std::string lang;
+        std::string desc;
+        std::string file;
+        std::string url;
+        std::uint32_t size = 0;
+    };
+    std::vector<FontCatalogEntry> font_catalog;
+    std::size_t font_catalog_page = 0;
+    bool font_catalog_loaded = false;
+    bool font_catalog_fetching = false;
+    std::string font_download_status;
+    std::string font_download_active_file;
+    std::uint32_t font_download_bytes = 0;
+    std::uint32_t font_download_total = 0;
+    int font_download_last_percent = -1;
+    std::uint64_t font_download_id = 0;
+    std::optional<FontDownloadOperation> font_download_queued;
+    network::Hold font_download_cancelled;
+    bool font_download_running = false;
+    void ensure_default_font_catalog();
+    void open_download_fonts();
+    void draw_download_fonts();
+    void start_font_catalog_fetch();
+    void start_font_file_download(std::size_t index);
+    void cancel_font_download();
+    void toggle_fallback_font(std::size_t index);
+    void delete_downloaded_font(std::size_t index);
     void update_begin(UpdateOperation::Kind kind);
     void update_cancel() {
         network::release(update_hold);

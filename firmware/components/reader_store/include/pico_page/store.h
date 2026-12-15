@@ -120,6 +120,7 @@ struct ReaderSettings {
     std::string library_folders = "first";  // Global only: first or recent.
     std::string library_sort = "recent";  // Global only: recent, name or name_desc.
     std::vector<std::string> dictionary_enabled;  // Global only; ordered metadata paths below Dictionaries/.
+    std::vector<std::string> fallback_fonts;  // Global only; up to 6 ordered font paths below Fonts/.
     bool onboarding_in_progress = false;
     bool onboarding_done = false;  // Global only; successful first-boot completion.
     bool wifi_enabled = true;  // Global only; applies to station and access-point sessions.

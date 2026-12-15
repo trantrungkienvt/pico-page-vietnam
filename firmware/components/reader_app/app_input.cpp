@@ -148,6 +148,10 @@ void ReaderApp::Impl::back() {
         draw_refresh(); overlay(); return;
     }
     if (view == View::Help && !help_from_settings) { draw_library(); overlay(); return; }
+    if (view == View::DownloadFonts) {
+        if (font_download_running) cancel_font_download();
+        draw_settings(); overlay(); return;
+    }
     if (view == View::FileExplorer) {
         if (explorer_delete_target) {
             explorer_delete_target.reset();
@@ -662,6 +666,17 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     }
     if (usb_prepared && id != UsbExit && id != UsbExitConfirm && id != UsbCancel)
         return;
+    if (id >= DownloadFontsOpen) {
+        if (id == DownloadFontsOpen) { open_download_fonts(); return; }
+        if (id == DownloadFontsRefresh) { start_font_catalog_fetch(); return; }
+        if (id == DownloadFontsCancel) { cancel_font_download(); return; }
+        if (id == DownloadFontsPrevPage && font_catalog_page > 0) { --font_catalog_page; draw_download_fonts(); overlay(); return; }
+        if (id == DownloadFontsNextPage) { ++font_catalog_page; draw_download_fonts(); overlay(); return; }
+        if (id >= DownloadFontsDeleteBase) { delete_downloaded_font(static_cast<std::size_t>(id - DownloadFontsDeleteBase)); return; }
+        if (id >= DownloadFontsFallbackBase) { toggle_fallback_font(static_cast<std::size_t>(id - DownloadFontsFallbackBase)); return; }
+        if (id >= DownloadFontsGetBase) { start_font_file_download(static_cast<std::size_t>(id - DownloadFontsGetBase)); return; }
+        return;
+    }
     if (id >= FileExplorerOpen) { explorer_control(id); return; }
     if (id >= ContentsJumpOpen && id <= ContentsJumpDigit9) { contents_jump_control(id); return; }
     if (view == View::Contents && contents_jump_open && (id == Prev || id == Next)) return;

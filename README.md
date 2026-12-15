@@ -1,4 +1,4 @@
-# Pico Page VietNam — Read Pico (Firmware 1.0.0)
+# Pico Page VietNam — Read Pico (Firmware 1.1.0)
 
 **Read your own books, pick up right where you left off.**
 
@@ -20,6 +20,25 @@ Open-source, English & Vietnamese-optimized e-reader firmware for the **Read Pic
 | Controls & 3×3 Touch | File Explorer | Power & Sleep | Sleep Cover |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/images/screenshots/controls-touch.png" alt="Controls and Touch" width="190" /> | <img src="docs/images/screenshots/file-explorer.png" alt="File Explorer" width="190" /> | <img src="docs/images/screenshots/power-sleep.png" alt="Power and Sleep" width="190" /> | <img src="docs/images/screenshots/sleep-cover.png" alt="Sleep Cover" width="190" /> |
+
+## What's New in 1.1.0
+
+- **Crisper Text, Faster Page Turns & Zero Header/Footer Flashing**:
+  - **Darker E-Ink Text (`Gamma ~1.85` LUT)**: Added Meta Page's E-Ink gamma curve inside `Canvas::blend_glyph` for darker, sharper text on 4-bit grayscale E-Ink.
+  - **~37% Faster Page Turns (`SCAN_FAST`)**: Normal page turns now use `READ_PICO_EPD_SCAN_FAST` (`10 µs/line`, with automatic fallback to `SCAN_FULL` on underrun and full refresh).
+  - **Zero Unchanged-Pixel Flashing**: Suppressed all unchanged pixels (`to == from`) and switched normal page turns to `changed_gray16` / `changed_gray8` so Header, Footer, and white margins stay rock-solid without flickering.
+- **`Settings → Download Fonts` + Multi-Fallback Font Chain**:
+  - Download free Vietnamese / CJK fonts directly to `/Fonts/` on the TF card over Wi-Fi HTTPS without needing a PC.
+  - Supports up to 6 fallback fonts (`reader.fallback_fonts`) for seamless multilingual rendering.
+- **Upstream Pico Page `#31` & `#36` Performance Packs**:
+  - **Faster EPUB & Font Engine**: 16 PSRAM font read windows, SFNT table caching (`cmap`/`loca`/`hmtx`), byte-aligned `fill_rect`, lookup-table `blend_glyph`, streaming PNG/JPEG decoding, and zero-copy `string_view` path/XML parsing.
+  - **Instant Page & Chapter Prefetch**: `fast_prefetch`, cross-chapter prefetch at `350 ms`, `recent_chapter_cache` reuse across chapters, 256-char chunked cache encoding, and `1 MiB` PSRAM reclaim threshold.
+- **Overnight Battery & Power Optimizations**:
+  - **PMU `SOFT_SLEEP` for Auto Power Off**: Cuts ESP32-S3 main power (`ESP_EN = 0`) for near-0% overnight drain while waking on a **single short power button press** (no long-press required).
+  - **Faster High-Voltage Rail Cutoff**: Cuts EPD HV rails (`VPOS/VNEG/VGH/VGL`) after **3 seconds** of idle (down from 8 seconds) and verifies `!read_pico_rails_on()` before entering Light Sleep.
+- **Reliability Fixes**:
+  - Raised microSD FatFS `.max_files` from `8` → `32` (fixes `"Progress not saved"` when reading EPUBs with custom & fallback fonts enabled).
+  - Fixed Settings validation (`fallback_fonts`) so `Controls & Touch` and `Header & Footer` always persist reliably.
 
 ## What's New in 1.0.0
 

@@ -436,6 +436,7 @@ bool ReaderApp::prepare_usb_transfer(std::string* problem) {
     save_clock_sync();
     impl_->cancel_sync();
     impl_->save_pages();
+    impl_->ui.close_cjk_fallback();
     if (!impl_->ui.open_fallback()) return refuse(impl_->tr("准备失败，请稍后重试。"));
     impl_->library_font.close();
     impl_->library_uses_body = false; impl_->library_font_path.clear();
@@ -444,6 +445,7 @@ bool ReaderApp::prepare_usb_transfer(std::string* problem) {
     impl_->clear_body_cache();
     impl_->clear_prefetch();
     impl_->release_counting();
+    impl_->body.close_cjk_fallback();
     impl_->body.open_fallback();
     release(impl_->chapter);
     impl_->page = {};
@@ -791,6 +793,7 @@ bool ReaderApp::close_power_files() {
     if (impl_->display.busy() || impl_->view != View::PowerOff) return false;
     impl_->document.close();
     impl_->release_author_fonts();
+    impl_->ui.close_cjk_fallback(); impl_->body.close_cjk_fallback();
     impl_->ui.open_fallback(); impl_->body.open_fallback();
     impl_->library_font.close(); impl_->library_font_path.clear();
     impl_->library_uses_body = false;
@@ -946,6 +949,7 @@ void ReaderApp::wake(bool slept) {
         impl_->sleep_wifi_target.reset();
         // ESP32-S31 light sleep unmounts/remounts SD; reopen font file streams so glyphs never read stale handles.
         if (impl_->card_available) {
+            impl_->ui.close_cjk_fallback();
             impl_->body.close();
             impl_->effective_font.clear();
             impl_->library_font.close();
@@ -994,6 +998,8 @@ void ReaderApp::card_unavailable(CardIssue issue) {
     impl_->bookmark_error.clear();
     impl_->library_font.close();
     impl_->library_uses_body = false; impl_->library_font_path.clear();
+    impl_->ui.close_cjk_fallback();
+    impl_->body.close_cjk_fallback();
     impl_->ui.open_fallback();
     impl_->body.open_fallback();
     impl_->effective_font.clear();
@@ -1144,6 +1150,20 @@ void ReaderApp::poll_background(bool cancel) {
         impl_->has_book() && impl_->card_available && !impl_->usb_prepared && !impl_->page.images.empty())
         impl_->begin_image(impl_->page.start, impl_->page, false, true);
 }
+bool ReaderApp::reading_prefetch_due(bool allow_chapter_prefetch) const {
+    return impl_->view == View::Reading && !impl_->counting_job &&
+           (impl_->prefetch_due(true) || (allow_chapter_prefetch && impl_->chapter_prefetch_due(true)));
+}
+void ReaderApp::reading_prefetch_step(const std::function<bool()>& stop, bool allow_chapter_prefetch) {
+    if (impl_->view != View::Reading) return;
+    impl_->poll_counting_job();
+    if ((stop && stop()) || impl_->counting_job) return;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(25);
+    while (impl_->prefetch_due(true) && !(stop && stop()) && std::chrono::steady_clock::now() < deadline)
+        impl_->prepare_next(stop);
+    if (allow_chapter_prefetch && !(stop && stop()) && !impl_->counting_job && impl_->chapter_prefetch_due(true))
+        impl_->prepare_chapter();
+}
 void ReaderApp::background_step(const std::function<bool()>& stop) {
     if (impl_->view == View::PowerOff) return;
     impl_->poll_counting_job();
@@ -1154,9 +1174,9 @@ void ReaderApp::background_step(const std::function<bool()>& stop) {
     impl_->run_statistics(true, true);
     if (impl_->counting_job) return;
     if (impl_->chapter_cache_due()) impl_->write_chapter_cache();
-    else if (impl_->custom_prepare_due()) impl_->prepare_custom_sleep(false);
     else if (impl_->prefetch_due()) impl_->prepare_next(stop);
     else if (impl_->chapter_prefetch_due()) impl_->prepare_chapter();
+    else if (impl_->custom_prepare_due()) impl_->prepare_custom_sleep(false);
     else if (impl_->counting_due()) impl_->count_pages(stop);
 }
 void ReaderApp::show_error(const std::string &message) {

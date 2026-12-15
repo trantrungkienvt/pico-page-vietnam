@@ -186,12 +186,17 @@ bool restore_sleep_io(std::string& error) {
 }
 
 bool finish_panel_shutdown(std::string& error) {
-    if (panel_power.off()) return true;
-    const auto result = read_pico_epd_power_off();
-    panel_power.shutdown_attempted(result == ESP_OK, esp_timer_get_time());
-    if (result == ESP_OK) return true;
+    if (panel_power.off() && !read_pico_rails_on()) return true;
+    auto result = read_pico_epd_power_off();
+    if (result != ESP_OK || read_pico_rails_on()) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        result = read_pico_epd_power_off();
+    }
+    const bool confirmed = result == ESP_OK && !read_pico_rails_on();
+    panel_power.shutdown_attempted(confirmed, esp_timer_get_time());
+    if (confirmed) return true;
     baseline_valid = false;
-    return failure(error, "Panel shutdown", result);
+    return failure(error, "Panel shutdown", result != ESP_OK ? result : ESP_ERR_INVALID_STATE);
 }
 
 void shutdown_panel_if_due(std::int64_t now_us) {
@@ -714,7 +719,9 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     timing = {copied - started, 0, 0};
     if (unchanged) return true;
     const EpdWaveform* pixel_table = nullptr;
-    if (changed_pixels_only && !clear) {
+    const bool use_changed_pixels = !clear && (changed_pixels_only ||
+        page_waveform == PageWaveform::Gray16 || page_waveform == PageWaveform::Gray8);
+    if (use_changed_pixels) {
         pixel_table = page_waveform == PageWaveform::Gray8 ? changed_gray8.prepare(E0470_GRAY8_WAVEFORM)
                                                          : changed_gray16.prepare(E0470_WAVEFORM);
         if (!pixel_table) {
@@ -737,6 +744,8 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         return false;
     }
     baseline_valid = false;
+    static bool fast_scan_ok = true;
+    read_pico_epd_use_scan((!clear && fast_scan_ok) ? READ_PICO_EPD_SCAN_FAST : READ_PICO_EPD_SCAN_FULL);
     epd_set_leading_skip(!clear && (page_waveform == PageWaveform::Gray16 ||
                                   page_waveform == PageWaveform::Gray8));
     EpdDrawError draw_result;
@@ -770,6 +779,8 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     if (draw_result == EPD_DRAW_EMPTY_LINE_QUEUE && power_good) {
         // The driver joins its producers and detaches scan callbacks before returning.
         ESP_LOGW(tag, "display_recovery attempt=1 error=%u", static_cast<unsigned>(draw_result));
+        fast_scan_ok = false;
+        read_pico_epd_use_scan(READ_PICO_EPD_SCAN_FULL);
         read_pico_epd_set_pclk(12);
         epd_set_leading_skip(false);
         draw_result = epd_clear_checked();
@@ -783,7 +794,11 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         if (draw_result != EPD_DRAW_SUCCESS) {
             error = "Panel waveform failed: " + std::to_string(static_cast<unsigned>(draw_result));
         }
-        if (draw_result & EPD_DRAW_EMPTY_LINE_QUEUE) read_pico_epd_set_pclk(12);
+        if (draw_result & EPD_DRAW_EMPTY_LINE_QUEUE) {
+            fast_scan_ok = false;
+            read_pico_epd_use_scan(READ_PICO_EPD_SCAN_FULL);
+            read_pico_epd_set_pclk(12);
+        }
         std::string shutdown_error;
         finish_panel_shutdown(shutdown_error);
         return false;
@@ -936,8 +951,13 @@ bool sleep(std::string& error, bool& entered_sleep) {
                                 if (read_pico_sd_release() == ESP_OK) mounted = false;
                             }
                             if (suspend_sleep_io_locked(true, off_err)) {
-                                ESP_LOGI(tag, "Auto power-off after %d min light sleep", auto_power_off_minutes);
-                                if (read_pico_pmu_power_off() == ESP_OK) {
+                                ESP_LOGI(tag, "Auto soft-sleep after %d min light sleep", auto_power_off_minutes);
+                                esp_err_t sleep_res = read_pico_pmu_report_sleep();
+                                if (sleep_res != ESP_OK) {
+                                    ESP_LOGW(tag, "PMU soft-sleep failed (%s); falling back to power-off", esp_err_to_name(sleep_res));
+                                    sleep_res = read_pico_pmu_power_off();
+                                }
+                                if (sleep_res == ESP_OK) {
                                     vTaskDelay(pdMS_TO_TICKS(500));
                                 }
                             }

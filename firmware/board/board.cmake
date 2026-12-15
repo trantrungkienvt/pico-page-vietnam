@@ -38,6 +38,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-rtc-response.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-sd-busy.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-sd-detect.patch"
+    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-sd-max-files.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-panel-power-off.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/sy7636a-power-off.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-touch-reset-selftest.patch")
@@ -74,6 +75,12 @@ execute_process(COMMAND git apply --unsafe-paths
     WORKING_DIRECTORY "${READ_PICO_ADAPTED}/read_pico" RESULT_VARIABLE sd_detect_patch_result)
 if(NOT sd_detect_patch_result EQUAL 0)
     message(FATAL_ERROR "Cannot apply SD card detection patch")
+endif()
+execute_process(COMMAND git apply --unsafe-paths
+    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-sd-max-files.patch"
+    WORKING_DIRECTORY "${READ_PICO_ADAPTED}/read_pico" RESULT_VARIABLE sd_max_files_patch_result)
+if(NOT sd_max_files_patch_result EQUAL 0)
+    message(FATAL_ERROR "Cannot apply SD max_files patch")
 endif()
 list(APPEND EXTRA_COMPONENT_DIRS "${READ_PICO_ADAPTED}/read_pico")
 file(REMOVE_RECURSE "${READ_PICO_ADAPTED}/epdiy")

@@ -11,11 +11,19 @@ void ReaderApp::Impl::load_library_font(const std::string& path) {
     if (library_font_path == path && controlled_storage && !library_font_reload && !library_uses_body) return;
     library_uses_body = false; library_font_reload = false;
     library_font_path = path;
-    if (!library_font.open(root + "/" + path)) library_font.close();
+    if (!library_font.open(root + "/" + path)) {
+        library_font.close();
+    } else if (card_available) {
+        library_font.open_cjk_fallbacks(graphics::Font::resolve_cjk_fallback_paths(root, settings.fallback_fonts));
+    }
 }
 
 void ReaderApp::Impl::load_fonts(const ReaderSettings *preview) {
     const auto &selected = preview ? *preview : settings;
+    const auto cjk_fallbacks = card_available
+        ? graphics::Font::resolve_cjk_fallback_paths(root, selected.fallback_fonts)
+        : std::vector<std::string>{};
+    ui.open_cjk_fallbacks(cjk_fallbacks);
     const bool author_weight = selected.original_epub && !txt_name(book_path);
     const std::string weight = author_weight ? "regular" : selected.font_weight;
     const auto resolved = author_weight ? selected.font : weight_font(selected);
@@ -26,6 +34,7 @@ void ReaderApp::Impl::load_fonts(const ReaderSettings *preview) {
     weight_unavailable = weight_unavailable || (weight != "regular" && !native_weight && weighted_base);
     body.set_synthetic_weight(native_weight || weight_unavailable ? 0 : weight == "bold" ? 2 : weight == "medium" ? 1 : 0);
     if (effective_font == resolved && body.valid() && controlled_storage) {
+        body.open_cjk_fallbacks(cjk_fallbacks);
         if (effective_weight != weight) { clear_body_cache(); clear_prefetch(); }
         effective_weight = weight;
         if (!library_font_path.empty()) load_library_font(library_font_path);
@@ -43,6 +52,18 @@ void ReaderApp::Impl::load_fonts(const ReaderSettings *preview) {
         builtin_body = true;
         font_fallback = resolved != "Fonts/Literata.ttf";
     }
+    if (!builtin_body) {
+        body.cache_reading_tables([](std::size_t bytes) {
+#ifdef ESP_PLATFORM
+            return heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >= bytes + 1536U * 1024 &&
+                   heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) >= bytes;
+#else
+            static_cast<void>(bytes);
+            return true;
+#endif
+        });
+    }
+    body.open_cjk_fallbacks(cjk_fallbacks);
     effective_font = resolved;
     effective_weight = weight;
     if (!library_font_path.empty()) load_library_font(library_font_path);
@@ -391,7 +412,7 @@ void ReaderApp::Impl::draw_settings() {
     std::uint64_t card_total = 0, card_free = 0;
     const bool measured = store.card_space(card_total, card_free);
     int y = 112;
-    const int row_pitch = 92;
+    const int row_pitch = 90;
     const auto row = [&](int id, const std::string& title, const std::string& value) {
         settings_row(id, title, value, y, 12, row_pitch);
         y += row_pitch;
@@ -421,12 +442,16 @@ void ReaderApp::Impl::draw_settings() {
     row(StorageSettings, tr("存储"), measured ? trf("可用 {size}", {{"size", file_size(card_free)}}) : tr("可用空间未知"));
     const auto minor = [&](int id, const std::string& title, const std::string& value, bool bold, int top) {
         const int value_width = std::min(260, text_width(value, 24));
-        text(title, 36, top + 18, 28, value.empty() ? 554 : 628 - value_width - 16 - 36);
-        if (!value.empty()) text(value, 628 - value_width, top + 21, 24, value_width, bold ? 1 : 3, bold);
-        text("›", 636, top + 17, 28, 24);
-        canvas.line(36, top + 75, 647, top + 75, 12, 2);
-        hits.push_back({24, top, 636, 76, id});
+        text(title, 36, top + 14, 28, value.empty() ? 554 : 628 - value_width - 16 - 36);
+        if (!value.empty()) text(value, 628 - value_width, top + 17, 24, value_width, bold ? 1 : 3, bold);
+        text("›", 636, top + 13, 28, 24);
+        canvas.line(36, top + 67, 647, top + 67, 12, 2);
+        hits.push_back({24, top, 636, 68, id});
     };
+    const std::string dl_fonts_summary = settings.fallback_fonts.empty()
+        ? "ZH · JA · KO"
+        : std::to_string(settings.fallback_fonts.size()) + " fallback active";
+    minor(DownloadFontsOpen, "Download Fonts", dl_fonts_summary, false, y + 6);
     const auto offer = update_offer();
     const bool newer = offer == update::Offer::Newer || offer == update::Offer::NewerSchema;
     const auto status = !update_layout_supported ? std::string(tr("需要重装"))
@@ -434,9 +459,9 @@ void ReaderApp::Impl::draw_settings() {
         : !update_state.manifest ? std::string(tr("检查更新"))
         : offer == update::Offer::Current || offer == update::Offer::Skipped ? std::string(tr("已是最新"))
         : offer == update::Offer::Development ? std::string(tr("开发构建")) : tr("新版本 ") + update_state.manifest->version;
-    minor(UpdateOpen, tr("固件更新"), status, newer && update_check.stage == CheckStage::None, y + 10);
-    minor(Help, tr("使用说明"), "", false, y + 86);
-    minor(About, tr("关于"), "", false, y + 162);
+    minor(UpdateOpen, tr("固件更新"), status, newer && update_check.stage == CheckStage::None, y + 74);
+    minor(Help, tr("使用说明"), "", false, y + 142);
+    minor(About, tr("关于"), "", false, y + 210);
     if (session.needs_save()) {
         footer_bar(tr("进度尚未保存 · 点此重试"));
         hits.push_back({0, footer_zone, 684, 96, SaveRetry});
