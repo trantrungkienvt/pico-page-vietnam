@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "1.0.0",
-  "published_at": "2026-12-10",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-1.0.0-read_pico.bin",
-  "size": 2951136,
-  "sha256": "8695eaa10111ab2b50371288caa6a29180adb207363de865f2ae9314f7e6105e",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "• Initial Pico Page VietNam 1.0.0 release for Read Pico (ESP32-S3) by kientran.\n• Embedded Literata font (OFL 1.1), removed Chinese locales/fonts/GB18030 (~2.81 MiB, 60% OTA free).\n• Dark Mode, Footnote Popup, Vietnamese justification, Header/Footer/Progress Bar & instant Pages count.\n• Library EPUB metadata + battery/clock (UTC+7), latest book sleep cover, English p-i-c-o default sleep cover.\n• Built-in File Explorer under Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (remap K1/K2/K3 + 3x3 reading grid), single-flash full refresh, Auto Sleep & Auto Power Off, PC clock auto-sync.",
-  "notes_vi": "• Phát hành chính thức Pico Page VietNam 1.0.0 cho Read Pico (ESP32-S3) bởi kientran.\n• Nhúng sẵn font Literata, gỡ bỏ tiếng Trung & tối ưu dung lượng (~2.81 MiB, trống 60% OTA).\n• Dark Mode, Popup chú thích, canh đều tiếng Việt, Header/Footer/Progress Bar & hiển thị ngay số trang.\n• Thư viện metadata EPUB + pin/đồng hồ (UTC+7), hiện bìa sách gần nhất khi sleep ở Library, ảnh ngủ p-i-c-o tiếng Anh.\n• Trình duyệt File Explorer trong Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (tùy biến K1/K2/K3 + lưới 3×3), nháy 1 lần khi refresh, Auto Sleep & Auto Power Off, tự đồng bộ giờ PC."
+    "manifest":  2,
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "1.1.0",
+    "published_at":  "2026-12-15",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-1.1.0-read_pico.bin",
+    "size":  2983600,
+    "sha256":  "0d89c1ba6a754eb9ddd749d536d1f687268d5aea72ac3b3a95d5aadeffac254f",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "• Darker, crisper E-Ink text (Gamma ~1.85 LUT), ~37% faster SCAN_FAST (10 us/line) page turns, and zero Header/Footer/margin flashing.\n• New Settings → Download Fonts over Wi-Fi HTTPS + up to 6 fallback fonts for Vietnamese \u0026 CJK.\n• Upstream Pico Page #31 \u0026 #36 performance packs (PSRAM SFNT cache, LUT glyph blending, streaming PNG/JPEG, fast_prefetch, 350ms cross-chapter prefetch).\n• Battery optimizations: PMU SOFT_SLEEP for Auto Power Off (single short press to wake, ~0% overnight drain) \u0026 3s EPD HV rail cutoff.\n• Fixes: microSD max_files raised 8 → 32 (fixes \u0027Progress not saved\u0027) and fixed Settings save validation.",
+    "notes_vi":  "• Chữ E-Ink đen đậm sắc nét hơn (Gamma ~1.85), lật trang nhanh hơn ~37% (SCAN_FAST 10 us/line), triệt tiêu nháy ở Header/Footer và nền trắng.\n• Thêm Settings → Download Fonts tải trực tiếp font qua Wi-Fi HTTPS + hỗ trợ chuỗi tối đa 6 font dự phòng.\n• Tích hợp gói tối ưu tốc độ #31 \u0026 #36 từ Pico Page (cache bảng font SFNT trong PSRAM, giải mã ảnh streaming, tăng tốc mở EPUB lớn và chuyển chương).\n• Tối ưu pin: Auto Power Off dùng PMU SOFT_SLEEP (ngắt nguồn ESP32-S3, bấm nhẹ 1 lần để mở máy, gần 0% hao pin qua đêm) \u0026 ngắt cao áp sau 3 giây.\n• Sửa lỗi: nâng giới hạn file microSD từ 8 → 32 (khắc phục lỗi \u0027Progress not saved\u0027) và sửa lỗi lưu cấu hình Settings."
 }
