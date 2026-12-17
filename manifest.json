@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "1.0.0",
-  "published_at": "2026-12-10",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-1.0.0-read_pico.bin",
-  "size": 2951136,
-  "sha256": "8695eaa10111ab2b50371288caa6a29180adb207363de865f2ae9314f7e6105e",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "• Initial Pico Page VietNam 1.0.0 release for Read Pico (ESP32-S3) by kientran.\n• Embedded Literata font (OFL 1.1), removed Chinese locales/fonts/GB18030 (~2.81 MiB, 60% OTA free).\n• Dark Mode, Footnote Popup, Vietnamese justification, Header/Footer/Progress Bar & instant Pages count.\n• Library EPUB metadata + battery/clock (UTC+7), latest book sleep cover, English p-i-c-o default sleep cover.\n• Built-in File Explorer under Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (remap K1/K2/K3 + 3x3 reading grid), single-flash full refresh, Auto Sleep & Auto Power Off, PC clock auto-sync.",
-  "notes_vi": "• Phát hành chính thức Pico Page VietNam 1.0.0 cho Read Pico (ESP32-S3) bởi kientran.\n• Nhúng sẵn font Literata, gỡ bỏ tiếng Trung & tối ưu dung lượng (~2.81 MiB, trống 60% OTA).\n• Dark Mode, Popup chú thích, canh đều tiếng Việt, Header/Footer/Progress Bar & hiển thị ngay số trang.\n• Thư viện metadata EPUB + pin/đồng hồ (UTC+7), hiện bìa sách gần nhất khi sleep ở Library, ảnh ngủ p-i-c-o tiếng Anh.\n• Trình duyệt File Explorer trong Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (tùy biến K1/K2/K3 + lưới 3×3), nháy 1 lần khi refresh, Auto Sleep & Auto Power Off, tự đồng bộ giờ PC."
+    "manifest":  2,
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "1.1.0",
+    "published_at":  "2026-12-17",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-1.1.0-read_pico.bin",
+    "size":  3011584,
+    "sha256":  "abecb5cc8059b1fbebc168e83ffcb0025a5ac7738b50011f1b7dd2799845f2d9",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "• Dark Mode MODE_EQUALIZE_BLACK + 32-bit fast invert: zero white flash, uniform pitch-black background, no ghost outlines (Light Mode retains 100% original Read Pico E0470 waveform).\n• Rock-solid Header \u0026 Footer hold during page turns, darker Gamma ~1.85 E-Ink text, optically balanced margins, and 5-page Full Refresh step (0-30).\n• Enhanced Original EPUB CSS: Drop Caps (::first-letter + float: left), Superscript (\u003csup\u003e), :first-child / :first-of-type / + combinators.\n• New Settings → Download Fonts over Wi-Fi HTTPS (+ up to 6 fallback fonts) and KOReader Sync PR #34 automatic upload confirmation.\n• Upstream Pico Page v0.11.0 performance packs (#31, #36, #37, #39): 4-row copy_portrait, sparse glyph packing, streaming PNG/JPEG, early chapter prefetch \u0026 zero post-save stutter.\n• Battery \u0026 fixes: PMU SOFT_SLEEP for Auto Power Off (single short press to wake, ~0% overnight drain), 3s HV rail cutoff, microSD max_files 8 → 32 (fixes \u0027Progress not saved\u0027), Settings save fix.",
+    "notes_vi":  "• Dark Mode dùng MODE_EQUALIZE_BLACK + đảo bit 32-bit: hết hẳn nháy trắng \u0026 giật, nền đen sâu đều màu, sạch viền chữ mờ (Light Mode giữ nguyên 100% waveform gốc Pico Page).\n• Giữ yên cả vùng Header \u0026 Footer khi lật trang, chữ E-Ink đen đậm hơn (Gamma ~1.85), cân bằng quang học lề trên/dưới, bước chỉnh Full Refresh 5 trang (0–30).\n• Nâng cấp CSS cho Original EPUB: hỗ trợ Drop Cap (::first-letter + float: left), chỉ số trên (\u003csup\u003e), bộ chọn :first-child / :first-of-type / +.\n• Thêm Settings → Download Fonts tải font qua Wi-Fi HTTPS (+ tối đa 6 font dự phòng) và xác nhận đồng bộ KOReader tự động (PR #34).\n• Tích hợp trọn bộ gói tăng tốc #31, #36, #37, #39 từ Pico Page v0.11.0 (xoay khung hình 4 dòng/lần, nén bitmap chữ sparse, giải mã ảnh streaming, prefetch chuyển chương sớm, chống khựng sau khi lưu tiến độ).\n• Tối ưu pin \u0026 sửa lỗi: Auto Power Off dùng PMU SOFT_SLEEP (bấm nhẹ 1 lần mở máy, gần 0% hao pin qua đêm), ngắt cao áp sau 3s, nâng microSD max_files 8 → 32 (sửa triệt để \u0027Progress not saved\u0027), sửa lỗi lưu Settings."
 }
