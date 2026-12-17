@@ -28,3 +28,17 @@ static inline int epd_build_unchanged_suffix_mask(const uint8_t* difference, uin
     }
     return bytes;
 }
+
+static inline int epd_build_unchanged_prefix_mask(const uint8_t* difference, uint8_t* mask,
+                                                  int prefix_columns, int width) {
+    if (prefix_columns <= 0 || prefix_columns > width || width % 64 != 0) return 0;
+    const int padded_pixels = ((prefix_columns + 63) / 64) * 64;
+    const int bytes = padded_pixels / 4;
+    memset(mask, 0xFF, bytes);
+    for (int x = 0; x < prefix_columns; ++x) {
+        const uint8_t pixel = difference[x];
+        if (pixel != 0xFF && (pixel & 15u) == (pixel >> 4))
+            mask[x / 4] &= (uint8_t)~(3u << (2 * (x % 4)));
+    }
+    return bytes;
+}

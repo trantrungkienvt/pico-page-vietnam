@@ -59,13 +59,13 @@ bool valid_config(const Config& config) {
 bool load_config(const std::string& card_root, Config& config, std::string& error) {
     config = {};
     std::string bytes;
-    if (store_internal::read_file(card_root, "PicoPage/sync.toml", 8192, bytes) != StoreStatus::Ok) {
-        error = "PicoPage/sync.toml is unavailable or invalid"; return false;
+    if (store_internal::read_file(card_root, "MetaPage/sync.toml", 8192, bytes) != StoreStatus::Ok) {
+        error = "MetaPage/sync.toml is unavailable or invalid"; return false;
     }
     if (bytes.find('\0') != std::string::npos) { error = "Invalid sync configuration"; return false; }
     store_internal::configure_toml();
     auto parsed = toml_parse(bytes.data(), static_cast<int>(bytes.size()));
-    if (!parsed.ok) { toml_free(parsed); error = "Invalid TOML in PicoPage/sync.toml"; return false; }
+    if (!parsed.ok) { toml_free(parsed); error = "Invalid TOML in MetaPage/sync.toml"; return false; }
     Config candidate;
     const auto schema = toml_get(parsed.toptab, "schema_version");
     const auto version = toml_get(parsed.toptab, "dom_version");
@@ -124,7 +124,7 @@ bool build_put_request(const Config& config, const std::string& partial_md5,
     if (!json || !cJSON_AddStringToObject(json.get(), "document", partial_md5.c_str()) ||
         !cJSON_AddStringToObject(json.get(), "progress", xpointer.c_str()) ||
         !cJSON_AddNumberToObject(json.get(), "percentage", progress_fraction) ||
-        !cJSON_AddStringToObject(json.get(), "device", "Pico Page") ||
+        !cJSON_AddStringToObject(json.get(), "device", "Meta Page") ||
         !cJSON_AddStringToObject(json.get(), "device_id", config.device_id.c_str())) {
         request = {}; error = "Cannot allocate sync request"; return false;
     }
@@ -139,7 +139,7 @@ bool build_put_request(const Config& config, const std::string& partial_md5,
     return true;
 }
 
-RemoteResult parse_remote(int http_status, const std::string& body) {
+RemoteResult parse_remote(int http_status, const std::string& body, const std::string& partial_md5) {
     RemoteResult result;
     if (http_status == 401 || http_status == 403) {
         result.status = RemoteStatus::Unauthorized; result.error = "Sync authentication failed"; return result;
@@ -156,6 +156,10 @@ RemoteResult parse_remote(int http_status, const std::string& body) {
             if (a->string && b->string && std::strcmp(a->string, b->string) == 0) {
                 result.error = "Duplicate sync response field"; return result;
             }
+    if (cJSON_GetObjectItemCaseSensitive(json.get(), "document") &&
+        json_string(json.get(), "document", 32) != partial_md5) {
+        result.error = "Sync response identifies a different document"; return result;
+    }
     const auto* progress = cJSON_GetObjectItemCaseSensitive(json.get(), "progress");
     const auto* percentage = cJSON_GetObjectItemCaseSensitive(json.get(), "percentage");
     if (!progress && !percentage && cJSON_GetArraySize(json.get()) == 0) {
@@ -173,12 +177,9 @@ RemoteResult parse_remote(int http_status, const std::string& body) {
     return result;
 }
 
-bool upload_confirmed(int http_status, std::string& error) {
-    if (http_status == 200) { error.clear(); return true; }
-    error = http_status == 202 ? "Upload outcome is pending; read back before retrying" :
-            http_status == 401 || http_status == 403 ? "Sync authentication failed" :
-            "Upload was not confirmed; read back before retrying";
-    return false;
+bool should_read_back_upload(int http_status) {
+    return http_status == 0 || (http_status >= 200 && http_status < 300) ||
+           http_status == 408 || (http_status >= 500 && http_status < 600);
 }
 
 }

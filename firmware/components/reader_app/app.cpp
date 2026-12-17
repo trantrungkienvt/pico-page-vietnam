@@ -24,7 +24,8 @@ void ReaderApp::Impl::poll_save() {
     }
     save_failed = !okay;
     save_error_pending = !okay;
-    if (!okay) message = tr(kSaveFailed);
+    if (okay) defer_statistics_commit();
+    else message = tr(kSaveFailed);
     if (job->result.last_book_saved) last_recorded = job->request.relative_path;
     else if (okay && job->request.save_last_book) {
         recent_save_failed = true; message = tr("最近阅读记录未保存");
@@ -268,10 +269,21 @@ bool ReaderApp::is_tools_library_tap(const AppInput::TouchBounds& bounds) const 
 }
 const graphics::Canvas &ReaderApp::canvas() const {
     if (impl_->settings.dark_mode && impl_->view != View::Sleeping && impl_->view != View::PowerOff) {
-        impl_->dark_canvas = impl_->canvas;
-        auto* p = impl_->dark_canvas.data();
-        const auto n = impl_->dark_canvas.pixels().size();
-        for (std::size_t i = 0; i < n; ++i) p[i] ^= 0xFFu;
+        if (impl_->dark_canvas.width() != impl_->canvas.width() ||
+            impl_->dark_canvas.height() != impl_->canvas.height()) {
+            impl_->dark_canvas = graphics::Canvas(impl_->canvas.width(), impl_->canvas.height());
+        }
+        const auto* src = impl_->canvas.data();
+        auto* dst = impl_->dark_canvas.data();
+        const auto n = impl_->canvas.pixels().size();
+        std::size_t i = 0;
+        for (; i + 4 <= n; i += 4) {
+            std::uint32_t w;
+            std::memcpy(&w, src + i, 4);
+            w ^= 0xFFFFFFFFu;
+            std::memcpy(dst + i, &w, 4);
+        }
+        for (; i < n; ++i) dst[i] = static_cast<std::uint8_t>(src[i] ^ 0xFFu);
         return impl_->dark_canvas;
     }
     if (!impl_->dark_canvas.pixels().empty()) impl_->dark_canvas = graphics::Canvas(0, 0);
@@ -305,8 +317,7 @@ void ReaderApp::complete_frame(bool success) {
         impl_->custom_rotation_name.clear();
     }
     if (success) {
-        if (impl_->statistics_collector.pending_count())
-            impl_->statistics_commit_after_ms = impl_->statistics_milliseconds() + background_idle_ms;
+        if (impl_->statistics_collector.pending_count()) impl_->defer_statistics_commit();
         if (impl_->view == View::Reading && !impl_->image_viewing && impl_->body_images_pending && !impl_->inline_image_pending) {
             const auto delay = frame.purpose == FramePurpose::Body && !impl_->session.visible_record()
                 ? std::chrono::milliseconds(0) : inline_image_delay;

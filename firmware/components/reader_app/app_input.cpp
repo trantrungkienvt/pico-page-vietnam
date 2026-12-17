@@ -43,11 +43,11 @@ void ReaderApp::Impl::error(const std::string &text_in, const std::string &retry
         }
     }
     const auto title = detail.substr(0, split);
-    const auto body = split == std::string::npos ? std::string() : detail.substr(split + mark);
+    const auto explanation = split == std::string::npos ? std::string() : detail.substr(split + mark);
     std::uint32_t visible_offset;
     const bool available = session.visible_record() && chapter.offset_for(session.visible_record()->anchor, visible_offset);
     const bool retained = (!async_content || available) && !foreground_job && card_available && has_book() && session.visible_record() &&
-                          restore_confirmed_position() && panel_background(752, false);
+                          body.valid() && restore_confirmed_position() && panel_background(752, false);
     view = View::Error;
     hits.clear();
     const bool unsaved = card_available && session.needs_save();
@@ -56,7 +56,7 @@ void ReaderApp::Impl::error(const std::string &text_in, const std::string &retry
         canvas.fill_rect(0, 752, 684, 464, 15);
         canvas.line(0, 752, 683, 752, 1, 3);
         const int title_height = title_lines(title, 36, 784, 612, 32, true, 2);
-        title_lines(body, 36, std::max(850, 784 + title_height + 16), 612, 26, false, 3);
+        title_lines(explanation, 36, std::max(850, 784 + title_height + 16), 612, 26, false, 3);
         note(error_origin == Origin::Reading ? tr("保留最后确认的位置。") :
              error_onboarding_help ? tr("返回将回到使用说明。") : error_origin == Origin::Settings ? tr("返回将回到设置首页。") : tr("返回将回到书库。"), 1012);
     } else {
@@ -65,7 +65,7 @@ void ReaderApp::Impl::error(const std::string &text_in, const std::string &retry
                error_onboarding_help ? tr("使用说明") : error_origin == Origin::Settings ? tr("设置") : tr("书库"));
         const int title_height = title_lines(title, 36, 160, 612, 40, true, 4);
         int y = 160 + title_height + 28;
-        if (!body.empty()) y += wrapped(body, 36, y, 612, 28) + 28;
+        if (!explanation.empty()) y += wrapped(explanation, 36, y, 612, 28) + 28;
         if (!retry.empty()) wrapped(retry, 36, y, 612, 24, true, 3);
     }
     const auto leave = return_label(error_origin);
@@ -898,7 +898,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         if (!retry_path.empty()) open(retry_path);
         return;
     case SyncCancel:
-        sync_cancelled(uploading);
+        sync_cancelled();
         draw_sync();
         break;
     case Library:
@@ -1029,9 +1029,13 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     case IntervalLess:
     case IntervalMore: {
         auto &interval = draft.refresh_preset == "fast" ? draft.fast_full_refresh_pages : draft.balanced_full_refresh_pages;
-        constexpr int interval_count = 31;
-        const int step = id == IntervalMore ? 1 : -1;
-        interval = (interval + step + interval_count) % interval_count;
+        constexpr int max_interval = 30;
+        constexpr int step = 5;
+        if (id == IntervalMore) {
+            interval = interval >= max_interval ? 0 : ((interval / step) + 1) * step;
+        } else {
+            interval = interval <= 0 ? max_interval : ((interval - 1) / step) * step;
+        }
         draw_interval();
         break;
     }
@@ -1701,7 +1705,7 @@ void ReaderApp::Impl::input(const AppInput &input) {
             sync_return = confirmed_sync_return;
             if (resume_reading) { recover_body(); return; }
             if (kind == ContentJob::Kind::LockScreenList || kind == ContentJob::Kind::LockScreenPreview) draw_power();
-            else if (mapping) { sync_cancelled(false); draw_sync(); }
+            else if (mapping) { sync_cancelled(); draw_sync(); }
             else if (preview && font_picker_open) cancel_font_picker();
             else if (preview) {
                 typography_preview.reset();

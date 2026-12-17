@@ -1,4 +1,3 @@
-diff --git a/read_pico_sd.c b/read_pico_sd.c
 --- a/read_pico_sd.c
 +++ b/read_pico_sd.c
 @@ -114,7 +114,7 @@

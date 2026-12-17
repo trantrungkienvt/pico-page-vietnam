@@ -21,9 +21,11 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <memory>
 
 #include "cst836u.h"
 #include "driver/gpio.h"
@@ -153,6 +155,34 @@ struct ChangedPixelsTable {
 DRAM_ATTR ChangedPixelsTable<E0470_GL16_FRAMES> changed_gray16;
 DRAM_ATTR ChangedPixelsTable<E0470_GRAY8_GL16_FRAMES> changed_gray8;
 
+template<std::size_t Phases>
+struct EqualizeBlackTable {
+    std::uint8_t lut[Phases * waveform_phase_bytes]{};
+    EpdWaveformPhases phases{};
+    const EpdWaveformPhases* ranges[1]{&phases};
+    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode* modes[1]{&mode};
+    EpdWaveform table{1, 1, modes, nullptr};
+    bool ready = false;
+
+    const EpdWaveform* prepare(const EpdWaveform& source) {
+        if (!ready) {
+            const auto* original = e0470_waveform_phases(&source, MODE_GL16);
+            if (source.num_temp_ranges != 1 || !original || !original->luts ||
+                original->phases != static_cast<int>(Phases) ||
+                !build_equalize_black_waveform(original->luts, sizeof(lut), Phases,
+                                               lut, sizeof(lut))) return nullptr;
+            phases = *original;
+            phases.luts = lut;
+            table.temp_intervals = source.temp_intervals;
+            ready = true;
+        }
+        return &table;
+    }
+};
+DRAM_ATTR EqualizeBlackTable<E0470_GL16_FRAMES> equalize_black_gray16;
+DRAM_ATTR EqualizeBlackTable<E0470_GRAY8_GL16_FRAMES> equalize_black_gray8;
+
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
     ESP_LOGE(tag, "%s", error.c_str());
@@ -222,19 +252,28 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
     constexpr int source_stride = width / 2;
     constexpr int native_stride = height / 2;
     constexpr int band = 64;
-    static_assert(width % 2 == 0 && height % 2 == 0 && band % 2 == 0);
+    constexpr int rows = 4;
+    constexpr std::uint32_t high_nibbles = 0xf0f0u;
+    static_assert(std::endian::native == std::endian::little);
+    static_assert(width % 2 == 0 && height % rows == 0 && band % 2 == 0);
     auto* const output = display.front_fb;
     for (int first = 0; first < width; first += band) {
         const int last = std::min(first + band, width);
-        for (int y = 0; y < height; y += 2) {
-            const auto* low_row = packed + y * source_stride;
-            const auto* high_row = low_row + source_stride;
+        for (int y = 0; y < height; y += rows) {
+            const auto* row0 = packed + y * source_stride;
+            const auto* row1 = row0 + source_stride;
+            const auto* row2 = row1 + source_stride;
+            const auto* row3 = row2 + source_stride;
             for (int column = first / 2; column < last / 2; ++column) {
-                const auto low = low_row[column];
-                const auto high = high_row[column];
-                auto* target = output + (width - 1 - 2 * column) * native_stride + y / 2;
-                target[0] = static_cast<std::uint8_t>((low & 0x0f) | (high << 4));
-                target[-native_stride] = static_cast<std::uint8_t>((low >> 4) | (high & 0xf0));
+                const auto even = row0[column] | (std::uint32_t{row2[column]} << 8);
+                const auto odd = row1[column] | (std::uint32_t{row3[column]} << 8);
+                const auto exchange = (even ^ (odd << 4)) & high_nibbles;
+                const std::uint16_t left = even ^ exchange;
+                const std::uint16_t right = odd ^ (exchange >> 4);
+                auto* target = std::assume_aligned<alignof(std::uint16_t)>(
+                    output + (width - 1 - 2 * column) * native_stride + y / 2);
+                __builtin_memcpy(target, &left, sizeof(left));
+                __builtin_memcpy(target - native_stride, &right, sizeof(right));
             }
         }
     }
@@ -719,9 +758,17 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     timing = {copied - started, 0, 0};
     if (unchanged) return true;
     const EpdWaveform* pixel_table = nullptr;
-    const bool use_changed_pixels = !clear && (changed_pixels_only ||
-        page_waveform == PageWaveform::Gray16 || page_waveform == PageWaveform::Gray8);
-    if (use_changed_pixels) {
+    const bool dark_frame = !clear && !region &&
+        packed[0] == 0x00u && packed[width / 2 - 1] == 0x00u &&
+        packed[size - width / 2] == 0x00u && packed[size - 1] == 0x00u;
+    if (dark_frame) {
+        pixel_table = page_waveform == PageWaveform::Gray8 ? equalize_black_gray8.prepare(E0470_GRAY8_WAVEFORM)
+                                                           : equalize_black_gray16.prepare(E0470_WAVEFORM);
+        if (!pixel_table) {
+            baseline_valid = false;
+            return failure(error, "Equalize-black GL16 unavailable", ESP_ERR_INVALID_STATE);
+        }
+    } else if (changed_pixels_only && !clear) {
         pixel_table = page_waveform == PageWaveform::Gray8 ? changed_gray8.prepare(E0470_GRAY8_WAVEFORM)
                                                          : changed_gray16.prepare(E0470_WAVEFORM);
         if (!pixel_table) {
@@ -744,12 +791,12 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         return false;
     }
     baseline_valid = false;
-    static bool fast_scan_ok = true;
-    read_pico_epd_use_scan((!clear && fast_scan_ok) ? READ_PICO_EPD_SCAN_FAST : READ_PICO_EPD_SCAN_FULL);
     epd_set_leading_skip(!clear && (page_waveform == PageWaveform::Gray16 ||
                                   page_waveform == PageWaveform::Gray8));
     EpdDrawError draw_result;
+    constexpr int header_native_columns = 46;
     constexpr int footer_first_native_column = 1128;
+    epd_set_unchanged_header_hold(hold_unchanged_footer && !clear ? header_native_columns : 0);
     epd_set_unchanged_pixel_hold(hold_unchanged_footer && !clear ? footer_first_native_column : -1);
     // epd_hl_update_area applies EPD_ROT_INVERTED_PORTRAIT, matching copy_portrait.
     const auto update = [&] {
@@ -774,13 +821,12 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     } else {
         draw_result = update();
     }
+    epd_set_unchanged_header_hold(0);
     epd_set_unchanged_pixel_hold(-1);
     bool power_good = panel_status(status, error);
     if (draw_result == EPD_DRAW_EMPTY_LINE_QUEUE && power_good) {
         // The driver joins its producers and detaches scan callbacks before returning.
         ESP_LOGW(tag, "display_recovery attempt=1 error=%u", static_cast<unsigned>(draw_result));
-        fast_scan_ok = false;
-        read_pico_epd_use_scan(READ_PICO_EPD_SCAN_FULL);
         read_pico_epd_set_pclk(12);
         epd_set_leading_skip(false);
         draw_result = epd_clear_checked();
@@ -794,11 +840,7 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         if (draw_result != EPD_DRAW_SUCCESS) {
             error = "Panel waveform failed: " + std::to_string(static_cast<unsigned>(draw_result));
         }
-        if (draw_result & EPD_DRAW_EMPTY_LINE_QUEUE) {
-            fast_scan_ok = false;
-            read_pico_epd_use_scan(READ_PICO_EPD_SCAN_FULL);
-            read_pico_epd_set_pclk(12);
-        }
+        if (draw_result & EPD_DRAW_EMPTY_LINE_QUEUE) read_pico_epd_set_pclk(12);
         std::string shutdown_error;
         finish_panel_shutdown(shutdown_error);
         return false;

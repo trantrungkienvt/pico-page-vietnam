@@ -23,22 +23,23 @@ Open-source, English & Vietnamese-optimized e-reader firmware for the **Read Pic
 
 ## What's New in 1.1.0
 
-- **Crisper Text, Faster Page Turns & Zero Header/Footer Flashing**:
-  - **Darker E-Ink Text (`Gamma ~1.85` LUT)**: Added Meta Page's E-Ink gamma curve inside `Canvas::blend_glyph` for darker, sharper text on 4-bit grayscale E-Ink.
-  - **~37% Faster Page Turns (`SCAN_FAST`)**: Normal page turns now use `READ_PICO_EPD_SCAN_FAST` (`10 µs/line`, with automatic fallback to `SCAN_FULL` on underrun and full refresh).
-  - **Zero Unchanged-Pixel Flashing**: Suppressed all unchanged pixels (`to == from`) and switched normal page turns to `changed_gray16` / `changed_gray8` so Header, Footer, and white margins stay rock-solid without flickering.
-- **`Settings → Download Fonts` + Multi-Fallback Font Chain**:
-  - Download free Vietnamese / CJK fonts directly to `/Fonts/` on the TF card over Wi-Fi HTTPS without needing a PC.
-  - Supports up to 6 fallback fonts (`reader.fallback_fonts`) for seamless multilingual rendering.
-- **Upstream Pico Page `#31` & `#36` Performance Packs**:
-  - **Faster EPUB & Font Engine**: 16 PSRAM font read windows, SFNT table caching (`cmap`/`loca`/`hmtx`), byte-aligned `fill_rect`, lookup-table `blend_glyph`, streaming PNG/JPEG decoding, and zero-copy `string_view` path/XML parsing.
-  - **Instant Page & Chapter Prefetch**: `fast_prefetch`, cross-chapter prefetch at `350 ms`, `recent_chapter_cache` reuse across chapters, 256-char chunked cache encoding, and `1 MiB` PSRAM reclaim threshold.
-- **Overnight Battery & Power Optimizations**:
-  - **PMU `SOFT_SLEEP` for Auto Power Off**: Cuts ESP32-S3 main power (`ESP_EN = 0`) for near-0% overnight drain while waking on a **single short power button press** (no long-press required).
-  - **Faster High-Voltage Rail Cutoff**: Cuts EPD HV rails (`VPOS/VNEG/VGH/VGL`) after **3 seconds** of idle (down from 8 seconds) and verifies `!read_pico_rails_on()` before entering Light Sleep.
-- **Reliability Fixes**:
-  - Raised microSD FatFS `.max_files` from `8` → `32` (fixes `"Progress not saved"` when reading EPUBs with custom & fallback fonts enabled).
-  - Fixed Settings validation (`fallback_fonts`) so `Controls & Touch` and `Header & Footer` always persist reliably.
+- **Display, Dark Mode & Balanced Reading Layout**:
+  - **Dark Mode `MODE_EQUALIZE_BLACK` + 32-bit Fast Invert**: Eliminates white background flashing & stuttering in Dark Mode while equalizing pure-black pixels for uniform pitch-black contrast and zero ghost outlines. Light Mode keeps **100% original Read Pico `E0470_WAVEFORM`** (`SCAN_FULL` 90 Hz).
+  - **Rock-Solid Header & Footer Hold**: Extended epdiy unchanged-pixel hold to the **Header** band (`epdiy-header-hold.patch`) alongside Footer hold so book/chapter titles and clock never flicker on page turns.
+  - **Darker E-Ink Text (`Gamma ~1.85` LUT)**: Crisper, darker anti-aliased glyphs on 4-bit E-Ink.
+  - **Optically Balanced Margins & 5-Page Full Refresh Step**: Balanced top/bottom visual spacing across Fullscreen, Header, Footer, and `thin`/`normal`/`thick` Progress Bar; Full Refresh interval steps by **5 pages** (`0–30`).
+- **Enhanced Original EPUB CSS Engine**:
+  - Supports **Drop Caps** (`::first-letter` / `:first-letter` + `float: left`), **Superscript** (`<sup>` / `vertical-align: super`), and **`:first-child` / `:first-of-type` / `+`** selectors with automatic cache upgrade (`content-original-v7` / `pagination-v7`).
+- **`Settings → Download Fonts` & KOReader Sync PR `#34`**:
+  - Download Vietnamese / CJK fonts directly to `/Fonts/` over Wi-Fi HTTPS, with up to **6 fallback fonts** (`reader.fallback_fonts`).
+  - Automatic KOReader upload confirmation by reading back remote progress and verifying `document == partial_md5`.
+- **Upstream Pico Page v0.11.0 Performance Packs (`#31`, `#36`, `#37`, `#39`)**:
+  - 4-row 16-bit `copy_portrait`, sparse glyph coverage packing, 3×512B rolling font read windows with I/O error recovery, SFNT table caching (`hmtx`/`vmtx`), streaming PNG/JPEG decoding, `fast_prefetch`, 8-page early chapter prefetch + counted-chapter cache reuse, deferred statistics commit after progress save (no post-save page-turn stutter), and 10 ms OTA erase yield.
+- **Battery & Reliability Fixes**:
+  - **PMU `SOFT_SLEEP` for Auto Power Off**: Cuts ESP32-S3 power for near-0% overnight drain while waking on a **single short power press**.
+  - **3s EPD HV Rail Cutoff** (down from 8s) with confirmed rail shutdown before Light Sleep.
+  - Raised microSD FatFS `.max_files` from `8` → `32` (fixes `"Progress not saved"`) and fixed Settings save validation.
+  - Redesigned **Web Flasher** UI matching Meta Page.
 
 ## What's New in 1.0.0
 

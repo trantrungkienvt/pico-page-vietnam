@@ -30,6 +30,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-row-phases.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-feed-start.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-footer-hold.patch"
+    "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-header-hold.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-phase-spans.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-scheduled-phases.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-underrun-ownership.patch"
@@ -81,6 +82,11 @@ execute_process(COMMAND git apply --unsafe-paths
     WORKING_DIRECTORY "${READ_PICO_ADAPTED}/read_pico" RESULT_VARIABLE sd_max_files_patch_result)
 if(NOT sd_max_files_patch_result EQUAL 0)
     message(FATAL_ERROR "Cannot apply SD max_files patch")
+endif()
+file(READ "${READ_PICO_ADAPTED}/read_pico/read_pico_sd.c" read_pico_sd_patched_src)
+string(FIND "${read_pico_sd_patched_src}" ".max_files = 32" read_pico_sd_max_files_pos)
+if(read_pico_sd_max_files_pos EQUAL -1)
+    message(FATAL_ERROR "SD max_files patch did not update read_pico_sd.c to 32")
 endif()
 list(APPEND EXTRA_COMPONENT_DIRS "${READ_PICO_ADAPTED}/read_pico")
 file(REMOVE_RECURSE "${READ_PICO_ADAPTED}/epdiy")
@@ -135,6 +141,12 @@ execute_process(COMMAND git apply --unsafe-paths --whitespace=fix
     WORKING_DIRECTORY "${READ_PICO_ADAPTED}/epdiy" RESULT_VARIABLE static_clear_dma_patch_result)
 if(NOT static_clear_dma_patch_result EQUAL 0)
     message(FATAL_ERROR "Cannot apply EPD static clear DMA patch")
+endif()
+execute_process(COMMAND git apply --unsafe-paths
+    "${CMAKE_CURRENT_LIST_DIR}/patches/epdiy-header-hold.patch"
+    WORKING_DIRECTORY "${READ_PICO_ADAPTED}/epdiy" RESULT_VARIABLE header_hold_patch_result)
+if(NOT header_hold_patch_result EQUAL 0)
+    message(FATAL_ERROR "Cannot apply EPD header hold patch")
 endif()
 file(REMOVE_RECURSE "${READ_PICO_ADAPTED}/read_pico_pmu")
 file(COPY "${READ_PICO_SOURCE}/components/read_pico_pmu" DESTINATION "${READ_PICO_ADAPTED}")

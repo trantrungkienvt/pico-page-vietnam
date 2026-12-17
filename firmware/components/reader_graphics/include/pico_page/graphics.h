@@ -34,7 +34,7 @@ public:
 private:
     friend class Font;
     void blend_glyph(std::int64_t x, std::int64_t y, unsigned glyph_width, unsigned glyph_height,
-                     const std::vector<std::uint8_t>& mask, std::uint8_t gray);
+                     const std::vector<std::uint8_t>& mask, std::uint8_t gray, bool sparse);
     int width_;
     int height_;
     std::vector<std::uint8_t> pixels_;
@@ -61,8 +61,6 @@ public:
     /** Replaces the current face and retains the reader while open. Return true only after filling the requested range. */
     bool open_stream(std::size_t bytes, std::function<bool(std::size_t, char*, std::size_t)> read);
     bool open_fallback();
-    /** Cache validated raw SFNT metrics from a file-backed face if memory permits. Failure preserves normal streaming. */
-    bool cache_horizontal_metrics(bool (*memory_available)(std::size_t), const std::function<bool()>& stop);
     /** Cache validated raw SFNT hmtx, loca and cmap tables for a long-lived reading font if memory permits. */
     bool cache_reading_tables(bool (*memory_available)(std::size_t), const std::function<bool()>& stop = {});
     /** Opens an optional per-glyph fallback face (e.g. CJK font on TF card) used when the primary face lacks a glyph. */
@@ -87,7 +85,8 @@ public:
     bool set_pixel_size(int pixels);
     /** Synthetic stroke strength: 0 regular, 1 medium, 2 bold; larger values clamp to 2. Advances are unchanged. */
     void set_synthetic_weight(unsigned strength) { weight_ = strength > 2 ? 2 : strength; }
-    bool valid() const { return face_ != nullptr; }
+    bool valid() const;
+    bool has_io_error() const;
     /** Failure stage, with the native FreeType error and Unicode scalar when available. */
     const std::string& error() const { return error_; }
     int pixel_size() const { return pixel_size_; }
@@ -131,10 +130,14 @@ private:
     std::deque<std::uint64_t> advance_order_;
     std::list<std::uint64_t> glyph_order_;
     struct Glyph {
+        static constexpr std::size_t sparse_entry_allowance = 128;
         int left = 0, top = 0;
         unsigned width = 0, rows = 0;
         std::vector<std::uint8_t> coverage;
         std::list<std::uint64_t>::iterator age;
+        bool sparse = false;
+        std::size_t cache_bytes() const { return coverage.size() + (sparse ? sparse_entry_allowance : 0); }
+        bool pack_coverage(const std::uint8_t* pixels);
     };
     std::unordered_map<std::uint64_t, Glyph> glyphs_;
     std::size_t glyph_bytes_ = 0;
@@ -142,11 +145,20 @@ private:
     void close_primary();
     void clear_caches();
     void* face_for_scalar(char32_t scalar) const;
+    struct CharIndexEntry {
+        char32_t scalar = 0xffffffffU;
+        std::uint32_t glyph_index = 0;
+    };
+    mutable std::unique_ptr<CharIndexEntry[], decltype(&std::free)> char_index_cache_{nullptr, &std::free};
+    std::uint32_t char_index(char32_t scalar) const;
     bool cache_sfnt_tables(const std::uint32_t* wanted_tags, std::size_t wanted_count,
                            unsigned long max_single_bytes, unsigned long max_total_bytes,
                            bool (*memory_available)(std::size_t), const std::function<bool()>& stop);
+    std::uint64_t glyph_key_for(char32_t scalar, std::uint32_t glyph_index, bool bold, bool italic,
+                                int weight_adjustment) const;
     std::uint64_t glyph_key(char32_t scalar, bool bold, bool italic = false, int weight_adjustment = 0) const;
-    bool rasterize(char32_t scalar, bool bold, bool italic, int weight_adjustment, Glyph& glyph);
+    const Glyph* warm_glyph(char32_t scalar, bool bold, bool italic, int weight_adjustment);
+    bool rasterize(char32_t scalar, std::uint32_t glyph_index, bool bold, bool italic, int weight_adjustment, Glyph& glyph);
     bool placeholder(char32_t scalar, Glyph& glyph);
     bool fail(const char* stage, int native_error = 0, std::optional<char32_t> scalar = std::nullopt);
 
@@ -193,11 +205,11 @@ struct PositionedGlyph {
     int x;
     int baseline;
     int font_px;
-    bool bold = false;
     int advance = 0;
-    bool italic = false, underline = false;
+    bool bold = false, italic = false, underline = false;
     std::uint8_t font_slot = 0;
     bool generated = false;  // The glyph shares a source index and cannot be selected independently.
+    std::uint8_t source_scalars = 1;
 };
 
 struct ImageBox {
@@ -245,6 +257,9 @@ struct GlyphStyle {
     std::uint16_t font_families = 0;
     Hyphenation hyphenation = Hyphenation::Manual;
     EnglishHyphenation english = EnglishHyphenation::None;
+    bool float_left = false;
+    int float_gap_px = 0;
+    bool superscript = false;
 };
 struct StyledLayout {
     std::size_t block_start;

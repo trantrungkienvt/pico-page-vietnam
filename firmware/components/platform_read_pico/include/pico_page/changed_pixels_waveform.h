@@ -19,4 +19,15 @@ bool build_changed_pixels_waveform(const std::uint8_t* source, std::size_t sourc
                               std::size_t phases,
                               std::uint8_t* destination, std::size_t destination_bytes);
 
+/**
+ * Matches Meta Page MODE_EQUALIZE_BLACK for Dark Mode:
+ * - Holds all unchanged pixels (to == from -> 0) to eliminate white flash.
+ * - Equalizes every pure-black destination (to == 0, all from 0..15) using the
+ *   source waveform's white->black (15->0) black-push pulses so the black
+ *   background stays uniformly pitch-black with zero ghost outlines.
+ */
+bool build_equalize_black_waveform(const std::uint8_t* source, std::size_t source_bytes,
+                                   std::size_t phases,
+                                   std::uint8_t* destination, std::size_t destination_bytes);
+
 }
