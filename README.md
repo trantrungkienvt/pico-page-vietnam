@@ -23,23 +23,12 @@ Open-source, English & Vietnamese-optimized e-reader firmware for the **Read Pic
 
 ## What's New in 1.1.0
 
-- **Display, Dark Mode & Balanced Reading Layout**:
-  - **Dark Mode `MODE_EQUALIZE_BLACK` + 32-bit Fast Invert**: Eliminates white background flashing & stuttering in Dark Mode while equalizing pure-black pixels for uniform pitch-black contrast and zero ghost outlines. Light Mode keeps **100% original Read Pico `E0470_WAVEFORM`** (`SCAN_FULL` 90 Hz).
-  - **Rock-Solid Header & Footer Hold**: Extended epdiy unchanged-pixel hold to the **Header** band (`epdiy-header-hold.patch`) alongside Footer hold so book/chapter titles and clock never flicker on page turns.
-  - **Darker E-Ink Text (`Gamma ~1.85` LUT)**: Crisper, darker anti-aliased glyphs on 4-bit E-Ink.
-  - **Optically Balanced Margins & 5-Page Full Refresh Step**: Balanced top/bottom visual spacing across Fullscreen, Header, Footer, and `thin`/`normal`/`thick` Progress Bar; Full Refresh interval steps by **5 pages** (`0–30`).
-- **Enhanced Original EPUB CSS Engine**:
-  - Supports **Drop Caps** (`::first-letter` / `:first-letter` + `float: left`), **Superscript** (`<sup>` / `vertical-align: super`), and **`:first-child` / `:first-of-type` / `+`** selectors with automatic cache upgrade (`content-original-v7` / `pagination-v7`).
-- **`Settings → Download Fonts` & KOReader Sync PR `#34`**:
-  - Download Vietnamese / CJK fonts directly to `/Fonts/` over Wi-Fi HTTPS, with up to **6 fallback fonts** (`reader.fallback_fonts`).
-  - Automatic KOReader upload confirmation by reading back remote progress and verifying `document == partial_md5`.
-- **Upstream Pico Page v0.11.0 Performance Packs (`#31`, `#36`, `#37`, `#39`)**:
-  - 4-row 16-bit `copy_portrait`, sparse glyph coverage packing, 3×512B rolling font read windows with I/O error recovery, SFNT table caching (`hmtx`/`vmtx`), streaming PNG/JPEG decoding, `fast_prefetch`, 8-page early chapter prefetch + counted-chapter cache reuse, deferred statistics commit after progress save (no post-save page-turn stutter), and 10 ms OTA erase yield.
-- **Battery & Reliability Fixes**:
-  - **PMU `SOFT_SLEEP` for Auto Power Off**: Cuts ESP32-S3 power for near-0% overnight drain while waking on a **single short power press**.
-  - **3s EPD HV Rail Cutoff** (down from 8s) with confirmed rail shutdown before Light Sleep.
-  - Raised microSD FatFS `.max_files` from `8` → `32` (fixes `"Progress not saved"`) and fixed Settings save validation.
-  - Redesigned **Web Flasher** UI matching Meta Page.
+- **Smoother Dark Mode**: Eliminated white background flashing and stuttering with uniform deep-black contrast (Light Mode keeps the original Read Pico refresh).
+- **Crisper Reading & Layout**: Non-flashing Header & Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (`0–30`).
+- **Enhanced EPUB CSS**: Added Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.
+- **Download Fonts & KOReader Sync**: Download Vietnamese/CJK fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader upload confirmation.
+- **Faster Performance**: Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.
+- **Battery & Stability Fixes**: Single-press wake from Auto Power Off with near-0% overnight drain, faster panel power-off, fixed `"Progress not saved"`, and fixed Settings saving.
 
 ## What's New in 1.0.0
 
