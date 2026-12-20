@@ -5,10 +5,10 @@
     "releases":  [
                      {
                          "version":  "1.1.0",
-                         "published_at":  "2026-12-17",
+                         "published_at":  "2026-12-20",
                          "file":  "pico-page-vietnam-1.1.0-read_pico.bin",
                          "size":  3011584,
-                         "sha256":  "abecb5cc8059b1fbebc168e83ffcb0025a5ac7738b50011f1b7dd2799845f2d9",
+                         "sha256":  "65e2a496c207e45d861676dd44f17d1b3ad47241380d024b8a6f152f1366b04a",
                          "notes":  "• Smoother Dark Mode: zero white flashing, uniform deep-black background, and faster page turns (Light Mode keeps original Read Pico refresh).\n• Non-flashing Header \u0026 Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (0-30).\n• Enhanced EPUB CSS: Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.\n• New Settings → Download Fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader sync confirmation.\n• Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.\n• Better overnight battery life (single-press wake from Auto Power Off, faster panel power-off) and fixed \u0027Progress not saved\u0027 \u0026 Settings saving.",
                          "notes_vi":  "• Cải tiến Dark Mode: hết nháy trắng \u0026 giật, nền đen sâu đều màu hơn (Light Mode giữ nguyên lật trang gốc).\n• Giữ yên Header \u0026 Footer không nháy, chữ đậm sắc nét hơn, căn đều lề trên/dưới và chỉnh Full Refresh theo bước 5 trang.\n• Nâng cấp CSS cho Original EPUB: hỗ trợ chữ hoa thả dòng (Drop Cap), chỉ số trên (chú thích mũ) và bộ chọn CSS mới.\n• Thêm tải font qua Wi-Fi (hỗ trợ đến 6 font dự phòng) và tự động xác nhận đồng bộ KOReader.\n• Tăng tốc lật trang liên tục, mở EPUB lớn nhanh hơn và chuyển chương mượt hơn.\n• Tối ưu pin qua đêm (bấm nhẹ 1 lần mở máy sau Auto Power Off), sửa triệt để lỗi \u0027Progress not saved\u0027 và lỗi lưu Settings."
                      },

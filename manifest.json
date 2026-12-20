@@ -3,10 +3,10 @@
     "board":  "read_pico",
     "layout":  "ota7",
     "version":  "1.1.0",
-    "published_at":  "2026-12-17",
+    "published_at":  "2026-12-20",
     "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-1.1.0-read_pico.bin",
     "size":  3011584,
-    "sha256":  "abecb5cc8059b1fbebc168e83ffcb0025a5ac7738b50011f1b7dd2799845f2d9",
+    "sha256":  "65e2a496c207e45d861676dd44f17d1b3ad47241380d024b8a6f152f1366b04a",
     "data_schema":  {
                         "progress":  2,
                         "config":  1
