@@ -1,25 +1,34 @@
 {
-    "board":  "read_pico",
-    "layout":  "ota7",
-    "latest":  "1.1.0",
-    "releases":  [
-                     {
-                         "version":  "1.1.0",
-                         "published_at":  "2026-12-20",
-                         "file":  "pico-page-vietnam-1.1.0-read_pico.bin",
-                         "size":  3011584,
-                         "sha256":  "65e2a496c207e45d861676dd44f17d1b3ad47241380d024b8a6f152f1366b04a",
-                         "notes":  "• Smoother Dark Mode: zero white flashing, uniform deep-black background, and faster page turns (Light Mode keeps original Read Pico refresh).\n• Non-flashing Header \u0026 Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (0-30).\n• Enhanced EPUB CSS: Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.\n• New Settings → Download Fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader sync confirmation.\n• Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.\n• Better overnight battery life (single-press wake from Auto Power Off, faster panel power-off) and fixed \u0027Progress not saved\u0027 \u0026 Settings saving.",
-                         "notes_vi":  "• Cải tiến Dark Mode: hết nháy trắng \u0026 giật, nền đen sâu đều màu hơn (Light Mode giữ nguyên lật trang gốc).\n• Giữ yên Header \u0026 Footer không nháy, chữ đậm sắc nét hơn, căn đều lề trên/dưới và chỉnh Full Refresh theo bước 5 trang.\n• Nâng cấp CSS cho Original EPUB: hỗ trợ chữ hoa thả dòng (Drop Cap), chỉ số trên (chú thích mũ) và bộ chọn CSS mới.\n• Thêm tải font qua Wi-Fi (hỗ trợ đến 6 font dự phòng) và tự động xác nhận đồng bộ KOReader.\n• Tăng tốc lật trang liên tục, mở EPUB lớn nhanh hơn và chuyển chương mượt hơn.\n• Tối ưu pin qua đêm (bấm nhẹ 1 lần mở máy sau Auto Power Off), sửa triệt để lỗi \u0027Progress not saved\u0027 và lỗi lưu Settings."
-                     },
-                     {
-                         "version":  "1.0.0",
-                         "published_at":  "2026-12-10",
-                         "file":  "pico-page-vietnam-1.0.0-read_pico.bin",
-                         "size":  2951136,
-                         "sha256":  "8695eaa10111ab2b50371288caa6a29180adb207363de865f2ae9314f7e6105e",
-                         "notes":  "• Initial Pico Page VietNam 1.0.0 release for Read Pico (ESP32-S3) by kientran.\n• Embedded Literata font (OFL 1.1), removed Chinese locales/fonts/GB18030 (~2.81 MiB, 60% OTA free).\n• Dark Mode, Footnote Popup, Vietnamese justification, Header/Footer/Progress Bar \u0026 instant Pages count.\n• Library EPUB metadata + battery/clock (UTC+7), latest book sleep cover, English p-i-c-o default sleep cover.\n• Built-in File Explorer under Wi-Fi \u0026 Transfer \u0026 File Explorer.\n• Controls \u0026 Touch (remap K1/K2/K3 + 3x3 reading grid), single-flash full refresh, Auto Sleep \u0026 Auto Power Off, PC clock auto-sync.",
-                         "notes_vi":  "• Phát hành chính thức Pico Page VietNam 1.0.0 cho Read Pico (ESP32-S3) bởi kientran.\n• Nhúng sẵn font Literata, gỡ bỏ tiếng Trung \u0026 tối ưu dung lượng (~2.81 MiB, trống 60% OTA).\n• Dark Mode, Popup chú thích, canh đều tiếng Việt, Header/Footer/Progress Bar \u0026 hiển thị ngay số trang.\n• Thư viện metadata EPUB + pin/đồng hồ (UTC+7), hiện bìa sách gần nhất khi sleep ở Library, ảnh ngủ p-i-c-o tiếng Anh.\n• Trình duyệt File Explorer trong Wi-Fi \u0026 Transfer \u0026 File Explorer.\n• Controls \u0026 Touch (tùy biến K1/K2/K3 + lưới 3×3), nháy 1 lần khi refresh, Auto Sleep \u0026 Auto Power Off, tự đồng bộ giờ PC."
-                     }
-                 ]
+  "board": "read_pico",
+  "layout": "ota7",
+  "latest": "2.0.0",
+  "releases": [
+    {
+      "version": "2.0.0",
+      "published_at": "2026-12-20",
+      "file": "pico-page-vietnam-2.0.0-read_pico.bin",
+      "size": 3317600,
+      "sha256": "7cf41f7466f56a3ca6bae5542648635cc045b4808c81daf5af84f722deafa087",
+      "notes": "• Complete Literata Duo editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.\n• Unified 1-row in-book menu (Contents · Layout · Sync · Mode) with enlarged Live Preview and wrap-around pagination.\n• New Bookshelf Collage lock screen with 15° tilted real book covers, Recent/Random toggle, custom title, and live preview.\n• Upgraded File Explorer with Copy/Paste, Move, Rename, New Folder, and Delete.\n• Added Header & Footer dropdown menus and readable PicoPage/books/<Book Name>/ progress folders.\n• Updated Help hardware guide for Read Pico (K1/K2/K3 & 3×3 touch) and fixed Quick Jump cursor & truncated labels.",
+      "notes_vi": "• Thiết kế lại toàn bộ giao diện theo phong cách Literata Duo gọn gàng, tương phản cao trên mọi tab và màn hình con.\n• Gộp menu đọc sách thành 1 hàng (Contents · Layout · Sync · Mode), mở rộng khung Live Preview và lật trang xoay vòng.\n• Thêm màn hình khóa Bookshelf Collage ghép bìa sách thật nghiêng 15°, chọn Recent/Random, tiêu đề tùy chỉnh và xem trước.\n• Nâng cấp File Explorer với đầy đủ Copy/Paste, Move, Rename, New Folder và Delete.\n• Thêm menu droplist cho Header & Footer và lưu tiến độ theo tên sách dễ đọc trong PicoPage/books/.\n• Cập nhật Help chuẩn phần cứng Read Pico (K1/K2/K3 & lưới 3×3), sửa canh giữa con trỏ Quick Jump và lỗi cắt chữ."
+    },
+    {
+      "version": "1.1.0",
+      "published_at": "2026-12-20",
+      "file": "pico-page-vietnam-1.1.0-read_pico.bin",
+      "size": 3011584,
+      "sha256": "65e2a496c207e45d861676dd44f17d1b3ad47241380d024b8a6f152f1366b04a",
+      "notes": "• Smoother Dark Mode: zero white flashing, uniform deep-black background, and faster page turns (Light Mode keeps original Read Pico refresh).\n• Non-flashing Header & Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (0-30).\n• Enhanced EPUB CSS: Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.\n• New Settings → Download Fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader sync confirmation.\n• Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.\n• Better overnight battery life (single-press wake from Auto Power Off, faster panel power-off) and fixed 'Progress not saved' & Settings saving.",
+      "notes_vi": "• Cải tiến Dark Mode: hết nháy trắng & giật, nền đen sâu đều màu hơn (Light Mode giữ nguyên lật trang gốc).\n• Giữ yên Header & Footer không nháy, chữ đậm sắc nét hơn, căn đều lề trên/dưới và chỉnh Full Refresh theo bước 5 trang.\n• Nâng cấp CSS cho Original EPUB: hỗ trợ chữ hoa thả dòng (Drop Cap), chỉ số trên (chú thích mũ) và bộ chọn CSS mới.\n• Thêm tải font qua Wi-Fi (hỗ trợ đến 6 font dự phòng) và tự động xác nhận đồng bộ KOReader.\n• Tăng tốc lật trang liên tục, mở EPUB lớn nhanh hơn và chuyển chương mượt hơn.\n• Tối ưu pin qua đêm (bấm nhẹ 1 lần mở máy sau Auto Power Off), sửa triệt để lỗi 'Progress not saved' và lỗi lưu Settings."
+    },
+    {
+      "version": "1.0.0",
+      "published_at": "2026-12-10",
+      "file": "pico-page-vietnam-1.0.0-read_pico.bin",
+      "size": 2951136,
+      "sha256": "8695eaa10111ab2b50371288caa6a29180adb207363de865f2ae9314f7e6105e",
+      "notes": "• Initial Pico Page VietNam 1.0.0 release for Read Pico (ESP32-S3) by kientran.\n• Embedded Literata font (OFL 1.1), removed Chinese locales/fonts/GB18030 (~2.81 MiB, 60% OTA free).\n• Dark Mode, Footnote Popup, Vietnamese justification, Header/Footer/Progress Bar & instant Pages count.\n• Library EPUB metadata + battery/clock (UTC+7), latest book sleep cover, English p-i-c-o default sleep cover.\n• Built-in File Explorer under Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (remap K1/K2/K3 + 3x3 reading grid), single-flash full refresh, Auto Sleep & Auto Power Off, PC clock auto-sync.",
+      "notes_vi": "• Phát hành chính thức Pico Page VietNam 1.0.0 cho Read Pico (ESP32-S3) bởi kientran.\n• Nhúng sẵn font Literata, gỡ bỏ tiếng Trung & tối ưu dung lượng (~2.81 MiB, trống 60% OTA).\n• Dark Mode, Popup chú thích, canh đều tiếng Việt, Header/Footer/Progress Bar & hiển thị ngay số trang.\n• Thư viện metadata EPUB + pin/đồng hồ (UTC+7), hiện bìa sách gần nhất khi sleep ở Library, ảnh ngủ p-i-c-o tiếng Anh.\n• Trình duyệt File Explorer trong Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (tùy biến K1/K2/K3 + lưới 3×3), nháy 1 lần khi refresh, Auto Sleep & Auto Power Off, tự đồng bộ giờ PC."
+    }
+  ]
 }
