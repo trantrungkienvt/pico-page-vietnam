@@ -1,154 +1,89 @@
-# Pico Page VietNam — Read Pico (Firmware 1.1.0)
+# Pico Page VietNam
+
+<p align="left">
+  <strong>English</strong> · <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
 **Read your own books, pick up right where you left off.**
 
-Open-source, English & Vietnamese-optimized e-reader firmware for the **Read Pico** (`ESP32-S3`, 16 MB Flash, 8 MB Octal PSRAM, 684×1216 E-Ink display, 3 capacitive touch keys K1/K2/K3), customized from upstream Pico Page & Meta Page by **kientran**.
+Open-source e-reader firmware for the **Read Pico** (`ESP32-S3`, 4.7" 684×1216 E-Ink, 16 MB Flash, 8 MB PSRAM, K1/K2/K3 capacitive touch keys). Copy EPUB or TXT files onto your TF card for distraction-free offline reading, or sync exact positions with KOReader.
 
-- **Web Flasher (Chrome / Edge)**: https://trantrungkienvt.github.io/pico-page-vietnam/
-- **OTA Manifest (`gh-pages` branch)**: https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/manifest.json
-- **Author**: `kientran`
+[Web Flasher](https://trantrungkienvt.github.io/pico-page-vietnam/) · [Releases (EN / VI)](https://github.com/trantrungkienvt/pico-page-vietnam/releases) · [OTA Manifest](https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/manifest.json)
 
-> [!IMPORTANT]
-> **First-Time Install (Migrating from stock Read Pico / CrossPoint / DPReader / Chinese Pico Page)**: Version `1.0.0` uses dual 7 MiB OTA partitions (`ota_0` + `ota_1`), auto-resets legacy `PicoPage/settings.toml` & cache on first boot (preserving your books, progress, Wi-Fi, and KOReader sync), and syncs the device RTC from PC build time (UTC+7). For the cleanest switch from other firmwares, run a **Full Clean Install (Erase Flash)** via the [Web Flasher](https://trantrungkienvt.github.io/pico-page-vietnam/) once (your TF card & hardware PMU VCOM are completely safe). From **1.0.0** onward, all future updates install seamlessly over Wi-Fi OTA.
+<p align="center">
+  <a href="docs/screenshots/readme-gallery-1.png">
+    <img src="docs/screenshots/readme-gallery-1.png" width="880" alt="Pico Page VietNam 2.0.0: Library, Reading View, Reading Tools, and Live Layout Preview">
+  </a>
+</p>
+<p align="center">Library · Reading View · Reading Tools (Dark Mode) · Live Layout Preview</p>
 
-## Screenshots
+<p align="center">
+  <a href="docs/screenshots/readme-gallery-2.png">
+    <img src="docs/screenshots/readme-gallery-2.png" width="880" alt="Pico Page VietNam 2.0.0: Quick Jump, Reading Statistics, Power & Sleep, and Bookshelf Collage Lock Screen">
+  </a>
+</p>
+<p align="center">Quick Jump · Reading Statistics · Power &amp; Sleep · Bookshelf Collage Lock Screen</p>
 
-| Library & Status | Vietnamese Reading | Reading Toolbar | Dark Mode |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/images/screenshots/library.png" alt="Library" width="190" /> | <img src="docs/images/screenshots/reading.png" alt="Vietnamese Reading" width="190" /> | <img src="docs/images/screenshots/reading-toolbar.png" alt="Reading Toolbar" width="190" /> | <img src="docs/images/screenshots/dark-mode.png" alt="Dark Mode" width="190" /> |
+<p align="center">
+  <a href="docs/screenshots/readme-gallery-3.png">
+    <img src="docs/screenshots/readme-gallery-3.png" width="880" alt="Pico Page VietNam 2.0.0: KOReader Sync, Controls & Touch, Header & Footer, and File Explorer">
+  </a>
+</p>
+<p align="center">KOReader Sync · Controls &amp; Touch · Header &amp; Footer · File Explorer</p>
 
-| Controls & 3×3 Touch | File Explorer | Power & Sleep | Sleep Cover |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/images/screenshots/controls-touch.png" alt="Controls and Touch" width="190" /> | <img src="docs/images/screenshots/file-explorer.png" alt="File Explorer" width="190" /> | <img src="docs/images/screenshots/power-sleep.png" alt="Power and Sleep" width="190" /> | <img src="docs/images/screenshots/sleep-cover.png" alt="Sleep Cover" width="190" /> |
+> [!NOTE]
+> **Pico Page VietNam** is built specifically for **Read Pico** (by **kientran**). The [Web Flasher](https://trantrungkienvt.github.io/pico-page-vietnam/) supports flashing the latest `2.0.0` release or any older version (`1.0.0+`). Devices already running Pico Page VietNam can update directly over Wi-Fi via **Settings → Firmware Update**.
 
-## What's New in 1.1.0
+## What's New in 2.0.0
 
-- **Smoother Dark Mode**: Eliminated white background flashing and stuttering with uniform deep-black contrast (Light Mode keeps the original Read Pico refresh).
-- **Crisper Reading & Layout**: Non-flashing Header & Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (`0–30`).
-- **Enhanced EPUB CSS**: Added Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.
-- **Download Fonts & KOReader Sync**: Download Vietnamese/CJK fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader upload confirmation.
-- **Faster Performance**: Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.
-- **Battery & Stability Fixes**: Single-press wake from Auto Power Off with near-0% overnight drain, faster panel power-off, fixed `"Progress not saved"`, and fixed Settings saving.
+- Complete **Literata Duo** editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.
+- Unified 1-row in-book menu (`Contents · Layout · Sync · Mode`) with enlarged Live Preview, single-line action bar, and wrap-around pagination.
+- New **Bookshelf Collage** lock screen with 15° tilted real book covers, **Recent / Random** order switch, custom title, and live preview.
+- Upgraded **File Explorer** with **Copy / Paste**, **Move**, **Rename**, **New Folder**, and **Delete**.
+- Added Header & Footer dropdown menus and human-readable `PicoPage/books/<Book Name>/` progress folders (compatible with legacy folders).
+- Updated Help hardware guide for **Read Pico** (`K1/K2/K3` & `3×3` touch), and fixed Quick Jump cursor alignment and truncated labels in Year Calendar, Book Statistics, and About.
 
-## What's New in 1.0.0
+## Key Features
 
-- **Slim English & Vietnamese-First Firmware (~2.81 MiB, 60% Free in 7 MiB OTA Slot)**: Removed Chinese UI locales, Chinese upload pages, Chinese fallback font (1 MB), and GB18030 tables; optimized with `-Os` (keeping `-O2` on graphics & document hot paths) and common TLS root bundle.
-- **Embedded Literata Font (OFL 1.1, Default Everywhere)**: `Literata.ttf` (255 KB, full English + Vietnamese diacritics) is embedded directly in firmware and used by default for UI, Library metadata, and reading body text.
-- **Reading & Layout Suite**:
-  - **Dark Mode**: Quick toggle directly in the reading toolbar.
-  - **Inline EPUB Footnote Popup**: Tap footnote links to preview notes in a floating popup without leaving the page.
-  - **Vietnamese Justification & Full-Page Layout**: Improved word-spacing expansion for Vietnamese, Publisher line spacing, `0–52 px` margins, and balanced top/bottom spacing.
-  - **Customizable Header, Footer & Progress Bar**: Book/Chapter header, UTC+7 clock, instant `~cur / total` page count estimate (`Pages`), battery icon/%, and bottom progress bar.
-- **Library & File Explorer**:
-  - **EPUB Metadata & Status Header**: Displays EPUB Title & Author from metadata plus battery icon, `%`, and UTC+7 clock beside Library.
-  - **Built-in File Explorer**: Accessible under **Wi-Fi & Transfer & File Explorer** to browse microSD folders, open EPUB/TXT directly, and delete files or folders.
-  - **Latest Book Sleep Cover**: When sleeping from Library in `Book Cover` mode, displays your latest book's cover (falling back to the English `p-i-c-o` Read Pico sleep cover with `39% / 79% / 68% / 86%`).
-- **Controls & Touch (K1 / K2 / K3 + 3×3 Grid)**:
-  - Remap **K1 (Left)**, **K2 (Center — supports Library jump from any screen)**, **K3 (Right)**, and all **9 reading touch zones** in **Settings → Controls & Touch**.
-- **Single-Flash Full Refresh & Overnight Battery Saving**:
-  - Crisp single-flash full refresh (`default_clear_cycle_count = 1`) with original Read Pico `E0470_WAVEFORM` balanced reading.
-  - **Auto Sleep (0–60 min)** & **Auto Power Off (0–360 min)** in **Settings → Power & Sleep**: automatically powers off ESP32-S3 via PMU after staged Light Sleep to preserve battery overnight.
-- **UTC+7 Default & First-Flash PC Clock Sync**: Automatically seeds the Read Pico PMU RTC from PC build time on first flash so the clock works offline immediately.
-- **Wi-Fi OTA Updates**: Dual 7 MiB OTA slots (`ota_0` + `ota_1`) with automatic rollback, pre-configured to check `https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/manifest.json`.
+- **Literata Duo UI & Offline Reading**: Embedded **Literata Regular & Bold (OFL 1.1)** with full English and Vietnamese support, direct EPUB/TXT reading, inline EPUB **Footnote Popup**, **Dark Mode** (fast equalized-black refresh), **Quick Jump** (by chapter or percentage), and live **Publisher / Uniform** layout preview (font, 5-level weight, size, spacing, margins, paragraph gap, indent, alignment).
+- **Bookshelf Collage & Flexible Sleep**: 5 sleep screen styles (**Book Cover**, **Keep Book Page**, **Simple**, **Custom Image / Transparent PNG Overlay**, and **Bookshelf Collage** with Recent/Random shuffle & custom sticker title), plus two-stage **Auto Sleep** (`0–60 min`) and **Auto Power Off** Soft Sleep (`0–360 min`).
+- **E-Ink Display Optimization**: **Clear**, **Balanced** (16-gray), and **Fast** refresh modes, configurable full-refresh interval (`0–30 pages`), unchanged Header & Footer hold during page turns, experimental page-turn effects, and automatic HV rail cutoff.
+- **Header, Footer & Reading Statistics**: Customizable reading header/footer with modal dropdown pickers (title, UTC+7 clock, progress, battery, progress bar thickness) and built-in **Reading Statistics** (daily chart, year/month heatmap calendars, and per-book stats).
+- **Controls & Touch**: Remap all 3 capacitive keys (`K1 Left`, `K2 Center` including Library jump, `K3 Right`) and all 9 cells of the `3×3` reading tap grid.
+- **File Explorer, Fonts & Connect**: Built-in **File Explorer** (**Copy / Paste**, **Move**, **Rename**, **New Folder**, **Delete**), Wi-Fi **Download Fonts** (Vietnamese & CJK fallbacks, up to 6 active simultaneously), **USB & Wi-Fi Transfer**, **KOReader Sync**, **StarDict** offline dictionaries, readable `PicoPage/books/` progress storage, and one-tap **Wi-Fi OTA** updates.
 
-## Core Features
+## Quick Start
 
-- **Offline Reading**: Opens EPUB and TXT directly from the TF card with Table of Contents, bookmarks, footnote popups, internal links, and image zoom.
-- **Live Typography Preview**: Customize font, weight, size, line spacing, margins (`0–52 px`), paragraph spacing, indentation, and fullscreen mode with live preview and per-book or global presets.
-- **E-Ink Refresh Modes**: Clean, Balanced (default 25-page full refresh), and Fast modes; single-flash full refresh via K2 on any interactive screen.
-- **KOReader Sync (KOSync)**: Exact position sync for matching EPUB files with manual confirmation before changing pages or overwriting remote progress.
-- **File Transfer, Explorer & Dictionaries**: Transfer books/fonts/lockscreens via USB File Transfer or Wi-Fi Transfer (local network or device hotspot), manage files via File Explorer, and look up words with offline StarDict dictionaries.
-- **Custom Sleep Screens**: Book cover (works from Library too), keep reading screen, minimal screensaver, or custom PNG/JPEG lock screen images.
-
-## Hardware Controls (Read Pico)
-
-| Control | Default Action (Customizable in Settings → Controls & Touch) |
-|---|---|
-| `K1 (Left)` | Previous page (or previous screen in lists) |
-| `K2 (Center)` | Immediate single-flash full refresh (can also be set to jump to Library from any screen) |
-| `K3 (Right)` | Next page (or next screen in lists) |
-| Power button | Short press: Sleep / wake; Long press: Power menu |
-| Reading screen (3×3 touch grid) | Top-center opens reading tools; all other 8 zones turn pages (all 9 zones customizable) |
-
-## TF Card Folder Structure
+1. Connect **Read Pico** via USB data cable and open the [Web Flasher](https://trantrungkienvt.github.io/pico-page-vietnam/) in Chrome or Edge.
+2. For first-time installation from stock firmware, choose **Full Clean Install (Erase Flash)**; devices already on Pico Page VietNam `1.0.0+` can update over Wi-Fi via **Settings → Firmware Update**.
+3. Copy EPUB/TXT books into `Books/` on the TF card (via card reader, USB Transfer, or Wi-Fi Transfer).
 
 ```text
 TF Card/
 ├── Books/          EPUB and TXT files (subfolders supported)
-├── Fonts/          Optional extra TTF / OTF fonts
+├── Fonts/          Optional extra TTF / OTF fonts & downloaded fallbacks
 ├── LockScreens/    Optional PNG / JPEG sleep screen images
-└── Dictionaries/   Optional StarDict dictionaries
+├── Dictionaries/   Optional StarDict dictionaries
+└── PicoPage/       Settings, reading progress (PicoPage/books/<Book Name>/), cache & logs
 ```
 
 > [!IMPORTANT]
-> The device does not support TF card hot-swapping — power off or reboot after removing/inserting the card. Book data and settings are stored under `PicoPage/` on the TF card.
+> The device does not support TF card hot-swapping — power off or reboot after removing/inserting the card.
 
-## Repository Layout
-
-| Path | Purpose |
-|---|---|
-| `firmware/` | ESP-IDF v6.1 project, shared reader components, and `platform_read_pico` |
-| `tools/` | Build scripts, `pico_ota_manifest.py`, host simulator (`tools/host/`), and utilities |
-| `tests/` | Unit & regression tests |
-| `.github/workflows/pico-vietnam-ota.yml` | Cloud build & automatic OTA publishing workflow |
-| `run_simulator.bat` | One-click Windows 11 desktop simulator launcher |
-
-## Building & Flashing Locally (Windows / ESP-IDF v6.1)
-
-Requires **ESP-IDF v6.1** (exact minor version checked by `firmware/CMakeLists.txt`).
-
-### 1. Build Firmware (Clean Release Version)
+## Building Locally (Windows / ESP-IDF v6.1)
 
 ```powershell
 $env:PICO_PAGE_CLEAN_VERSION = "1"
 . "C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1"
-idf.py -C firmware -B firmware\build reconfigure build merge-bin -o pico_page_vietnam_full.bin
+idf.py -C firmware build
 ```
 
-Outputs:
-- `firmware/build/pico_page_ota7.bin` — OTA application image (~2.81 MiB, 60% free)
-- `firmware/build/pico_page_vietnam_full.bin` — Full merged flash image from `0x0`
-
-### 2. Flash via USB
-
-Replace `COM4` with your device's serial port:
-
-```powershell
-python -m esptool --chip esp32s3 -p COM4 -b 460800 `
-  --before default-reset --after hard-reset write-flash `
-  --flash-mode dio --flash-size 16MB --flash-freq 80m `
-  0x0 firmware\build\bootloader\bootloader.bin `
-  0x8000 firmware\build\partition_table\partition-table.bin `
-  0x10000 firmware\build\pico_page_ota7.bin `
-  0xe10000 firmware\build\ota_data_initial.bin
-```
-
-### 3. Run the Windows 11 Desktop Simulator
-
-Requires MSYS2 UCRT64 (`C:\msys64\ucrt64\bin`) with CMake, Ninja, SDL2, OpenSSL, and curl:
+Desktop simulator (MSYS2 UCRT64):
 
 ```powershell
 .\run_simulator.bat
 ```
 
-Simulator keys: `.` / `↑` / `1` = **K1**, `,` / `←` / `R` / `2` / `Esc` = **K2**, `/` / `↓` / `3` = **K3**, `→` / `Space` = **Power**.
-
-## Publishing Wi-Fi OTA Updates
-
-Devices running **Pico Page VietNam 1.0.0+** can update over Wi-Fi (**Settings → Firmware Update → Check for updates**).
-
-### Option 1: Automatic Cloud Build (GitHub Actions)
-1. Bump the version in `firmware/version.txt` (e.g., `1.0.1`), commit, and push to `main`.
-2. Run **Actions → Build & Publish Pico Page VietNam OTA → Run workflow** (or push a tag such as `v1.0.1`).
-3. GitHub Actions automatically builds on ESP-IDF v6.1 and publishes `manifest.json` + `pico-page-vietnam-<version>-read_pico.bin` to `gh-pages` (updating both Wi-Fi OTA and the Web Flasher) and creates a GitHub Release.
-
-### Option 2: Manual Local Packaging
-```powershell
-python tools\pico_ota_manifest.py --notes "Describe changes in this release"
-```
-
 ## Acknowledgements & License
 
-**Pico Page VietNam** is customized by **kientran** from upstream [Pico Page](https://picopage.wulu.zone/) and [Meta Page](https://github.com/trantrungkienvt/meta-page-metalio4plus) (licensed under [GPL-3.0-or-later](LICENSE) with the ESP-IDF linking exception), built on [ESP-IDF](https://github.com/espressif/esp-idf), epdiy, and KOReader/CREngine references.
-
-The embedded default reading font **Literata** is licensed under the [SIL Open Font License 1.1 (OFL-1.1)](https://scripts.sil.org/OFL).
+**Pico Page VietNam** is customized from [Pico Page](https://picopage.wulu.zone/) (licensed under [GPL-3.0-or-later](LICENSE) with the ESP-IDF linking exception), built on [ESP-IDF](https://github.com/espressif/esp-idf), epdiy, and KOReader/CREngine references. The embedded default font **Literata** is licensed under [SIL OFL 1.1](https://scripts.sil.org/OFL).

@@ -20,6 +20,7 @@ void ReaderApp::Impl::start_onboarding(bool from_help) {
     settings.language = i18n::Language::English;
     onboarding_step = OnboardingStep::Welcome;
     ui.open_fallback();
+    ui_bold.open_fallback_bold();
     draw_onboarding();
 }
 
@@ -88,7 +89,7 @@ void ReaderApp::Impl::draw_onboarding() {
             hits.push_back({0, 0, 248, 104, Back});
         }
         text("Welcome to", 36, 224, 26, 612, 3);
-        text("Pico Page VietNam", 36, 276, 60, 612, 1, true);
+        text(ui_bold, "Pico Page VietNam", 36, 276, 56, 612, 1, false);
         text("Read Pico · v" + firmware_version() + " · UTC+7", 36, 368, 24, 612, 3);
         title_lines("Take a minute to learn 3x3 touch zones, K1/K2/K3 keys, and reading tools.", 36, 430, 612, 28, false, 2);
         canvas.fill_rect(36, 560, 612, 3, 1);
@@ -137,7 +138,7 @@ void ReaderApp::Impl::draw_onboarding() {
         title_lines(descriptions[i], 36 + label_width, y + (76 - text_height) / 2, 612 - label_width, 26);
         canvas.line(36, y + 75, 648, y + 75, 12);
     }
-    center("Customize K1, K2, K3 & 3x3 touch in Settings > Controls & Touch", 36, 1016, 612, 21, 3);
+    center("Customize K1, K2, K3 & 3x3 touch in Settings > Controls & Touch", 24, 1016, 636, 20, 3);
     primary(OnboardingFinish, finish, 1072);
 }
 

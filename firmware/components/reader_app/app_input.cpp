@@ -99,6 +99,11 @@ void ReaderApp::Impl::back() {
         if (field == TextEntry::Field::WifiPassword || field == TextEntry::Field::WifiName) {
             leave_join(join_origin);
             draw_wifi();
+        } else if (field == TextEntry::Field::CollageTitle) {
+            draw_power();
+        } else if (field == TextEntry::Field::FileRename || field == TextEntry::Field::NewFolder) {
+            explorer_action_target.reset();
+            draw_explorer();
         } else draw_sync_settings();
         overlay();
         return;
@@ -157,6 +162,10 @@ void ReaderApp::Impl::back() {
             explorer_delete_target.reset();
             draw_explorer(); overlay(); return;
         }
+        if (explorer_action_target) {
+            explorer_action_target.reset();
+            draw_explorer(); overlay(); return;
+        }
         if (!explorer_dir.empty()) {
             const auto slash = explorer_dir.find_last_of('/');
             explorer_dir = slash == std::string::npos ? "" : explorer_dir.substr(0, slash);
@@ -165,6 +174,14 @@ void ReaderApp::Impl::back() {
             draw_explorer(); overlay(); return;
         }
         draw_import(); overlay(); return;
+    }
+    if (view == View::DownloadFonts) {
+        if (font_download_running) cancel_font_download();
+        draw_settings(); overlay(); return;
+    }
+    if (view == View::StatusBarSettings && status_bar_dropdown != 0) {
+        status_bar_dropdown = 0;
+        draw_status_bar_settings(); overlay(); return;
     }
     if (view == View::Help || view == View::About || view == View::WifiSettings || view == View::PowerSettings || view == View::StorageSettings || view == View::InputSettings || view == View::LanguageSettings || view == View::ControlsSettings || view == View::StatusBarSettings ||
         view == View::SyncSettings || (view == View::Import && import_from_settings) ||
@@ -593,7 +610,42 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     if (view == View::Update && update_control(id)) return;
     if (id == UpdateOpen) { update_open(); return; }
     if (id == SleepCustom) { draft.sleep_screen = "custom"; draw_power(); overlay(); return; }
+    if (id == SleepCollage) { draft.sleep_screen = "collage"; draw_power(); overlay(); return; }
+    if (id == SleepCollageRecent) { draft.collage_mode = "recent"; draw_power(); overlay(); return; }
+    if (id == SleepCollageRandom) { draft.collage_mode = "random"; draw_power(); overlay(); return; }
+    if (id == SleepCollageTitle) { open_entry(TextEntry::Field::CollageTitle, draft.collage_title); return; }
+    if (id == SleepCollagePreview) {
+        draw_collage_sleep(draft.collage_mode, draft.collage_title);
+        view = View::LockScreenPreview;
+        hits.clear();
+        hits.push_back({0, 0, 684, 1216, Back});
+        overlay(true);
+        return;
+    }
     if (id == SleepOverlay) { draft.sleep_overlay = !draft.sleep_overlay; draw_power(); overlay(); return; }
+    if (id == LibraryJump) {
+        if (view != View::Library || library_pages() <= 1) return;
+        library_page_chooser_open = !library_page_chooser_open;
+        draw_library();
+        overlay();
+        return;
+    }
+    if (id == LibraryJumpClose) {
+        if (view != View::Library || !library_page_chooser_open) return;
+        library_page_chooser_open = false;
+        draw_library();
+        overlay();
+        return;
+    }
+    if (id >= LibraryJumpPageBase && id < LibraryJumpPageBase + 1000) {
+        if (view != View::Library) return;
+        const auto target = static_cast<std::size_t>(id - LibraryJumpPageBase);
+        if (target < library_pages()) library_page = target;
+        library_page_chooser_open = false;
+        draw_library();
+        overlay();
+        return;
+    }
     if (id == DarkModeToggle) {
         settings.dark_mode = !settings.dark_mode;
         save_frontlight();
@@ -666,12 +718,44 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     }
     if (usb_prepared && id != UsbExit && id != UsbExitConfirm && id != UsbCancel)
         return;
+    if (view == View::StatusBarSettings && id == StatusBarDropdownClose) {
+        status_bar_dropdown = 0;
+        draw_status_bar_settings();
+        overlay();
+        return;
+    }
+    if (view == View::StatusBarSettings && id >= StatusBarDropdownOptionBase && id < StatusBarDropdownOptionBase + 8) {
+        const int idx = id - StatusBarDropdownOptionBase;
+        ReaderSettings next = settings;
+        static const char* kHeaderModes[] = {"chapter", "book", "none"};
+        static const char* kHeaderClocks[] = {"right", "left", "none"};
+        static const char* kFooterPos[] = {"pages_percent", "pages", "percent", "chapters", "chapter_name", "none"};
+        static const char* kFooterBat[] = {"both", "icon", "percent", "clock", "none"};
+        static const char* kProgBar[] = {"book", "chapter", "none"};
+        static const char* kProgThick[] = {"thin", "normal", "thick"};
+        if (status_bar_dropdown == StatusBarHeaderMode && idx < 3) next.header_mode = kHeaderModes[idx];
+        else if (status_bar_dropdown == StatusBarHeaderClock && idx < 3) next.header_clock = kHeaderClocks[idx];
+        else if (status_bar_dropdown == StatusBarFooterPosition && idx < 6) next.footer_position = kFooterPos[idx];
+        else if (status_bar_dropdown == StatusBarFooterBattery && idx < 5) next.footer_battery = kFooterBat[idx];
+        else if (status_bar_dropdown == StatusBarProgressBar && idx < 3) next.progress_bar = kProgBar[idx];
+        else if (status_bar_dropdown == StatusBarProgressThickness && idx < 3) next.progress_bar_thickness = kProgThick[idx];
+        status_bar_dropdown = 0;
+        message.clear();
+        save_status_bar_settings(next);
+        draw_status_bar_settings();
+        overlay();
+        return;
+    }
     if (id >= DownloadFontsOpen) {
         if (id == DownloadFontsOpen) { open_download_fonts(); return; }
         if (id == DownloadFontsRefresh) { start_font_catalog_fetch(); return; }
         if (id == DownloadFontsCancel) { cancel_font_download(); return; }
-        if (id == DownloadFontsPrevPage && font_catalog_page > 0) { --font_catalog_page; draw_download_fonts(); overlay(); return; }
-        if (id == DownloadFontsNextPage) { ++font_catalog_page; draw_download_fonts(); overlay(); return; }
+        if (id == DownloadFontsPrevPage || id == DownloadFontsNextPage) {
+            const std::size_t pages = std::max<std::size_t>(1, (font_catalog.size() + 2) / 3);
+            if (pages < 2) return;
+            font_catalog_page = id == DownloadFontsNextPage ? (font_catalog_page + 1) % pages : (font_catalog_page + pages - 1) % pages;
+            draw_download_fonts(); overlay(); return;
+        }
         if (id >= DownloadFontsDeleteBase) { delete_downloaded_font(static_cast<std::size_t>(id - DownloadFontsDeleteBase)); return; }
         if (id >= DownloadFontsFallbackBase) { toggle_fallback_font(static_cast<std::size_t>(id - DownloadFontsFallbackBase)); return; }
         if (id >= DownloadFontsGetBase) { start_font_file_download(static_cast<std::size_t>(id - DownloadFontsGetBase)); return; }
@@ -992,11 +1076,14 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         draw_library(); break;
     }
     case LibraryList:
-    case LibraryGrid:
+    case LibraryGrid: {
+        const std::size_t anchor = library_page * library_page_size();
         library_grid = id == LibraryGrid;
-        library_page = 0;
+        library_page = anchor / library_page_size();
+        library_page_chooser_open = false;
         draw_library();
         break;
+    }
     case DetailReset:
     case DetailDelete:
         confirm_management(id == DetailDelete);
@@ -1074,6 +1161,8 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         settings.sleep_screen = draft.sleep_screen;
         settings.sleep_image = draft.sleep_image;
         settings.sleep_overlay = draft.sleep_overlay;
+        settings.collage_mode = draft.collage_mode;
+        settings.collage_title = draft.collage_title;
         custom_prepare_finished = custom_sleep_attempted = false; custom_prepare_attempts = 0;
         custom_notice.clear(); custom_notice_pending = false;
         custom_sleep_image.reset();
@@ -1181,9 +1270,24 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     }
     case StatusBarSettings:
         message.clear();
+        status_bar_dropdown = 0;
         draw_status_bar_settings();
         break;
-    case StatusBarReadingToggle:
+    case StatusBarDropdownClose:
+        if (view != View::StatusBarSettings) return;
+        status_bar_dropdown = 0;
+        draw_status_bar_settings();
+        break;
+    case StatusBarReadingToggle: {
+        if (view != View::StatusBarSettings) return;
+        status_bar_dropdown = 0;
+        ReaderSettings next = settings;
+        next.fullscreen_reading = !next.fullscreen_reading;
+        message.clear();
+        save_status_bar_settings(next);
+        draw_status_bar_settings();
+        break;
+    }
     case StatusBarHeaderMode:
     case StatusBarHeaderClock:
     case StatusBarFooterPosition:
@@ -1191,39 +1295,14 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     case StatusBarProgressBar:
     case StatusBarProgressThickness: {
         if (view != View::StatusBarSettings) return;
-        ReaderSettings next = settings;
-        if (id == StatusBarReadingToggle) {
-            next.fullscreen_reading = !next.fullscreen_reading;
-        } else if (id == StatusBarHeaderMode) {
-            next.header_mode = next.header_mode == "chapter" ? "book" : next.header_mode == "book" ? "none" : "chapter";
-        } else if (id == StatusBarHeaderClock) {
-            next.header_clock = next.header_clock == "right" ? "left" : next.header_clock == "left" ? "none" : "right";
-        } else if (id == StatusBarFooterPosition) {
-            if (next.footer_position == "pages_percent") next.footer_position = "pages";
-            else if (next.footer_position == "pages") next.footer_position = "percent";
-            else if (next.footer_position == "percent") next.footer_position = "chapters";
-            else if (next.footer_position == "chapters") next.footer_position = "chapter_name";
-            else if (next.footer_position == "chapter_name") next.footer_position = "none";
-            else next.footer_position = "pages_percent";
-        } else if (id == StatusBarFooterBattery) {
-            if (next.footer_battery == "both") next.footer_battery = "icon";
-            else if (next.footer_battery == "icon") next.footer_battery = "percent";
-            else if (next.footer_battery == "percent") next.footer_battery = "clock";
-            else if (next.footer_battery == "clock") next.footer_battery = "none";
-            else next.footer_battery = "both";
-        } else if (id == StatusBarProgressBar) {
-            next.progress_bar = next.progress_bar == "book" ? "chapter" : next.progress_bar == "chapter" ? "none" : "book";
-        } else {
-            next.progress_bar_thickness = next.progress_bar_thickness == "thin" ? "normal"
-                : next.progress_bar_thickness == "normal" ? "thick" : "thin";
-        }
+        status_bar_dropdown = id;
         message.clear();
-        save_status_bar_settings(next);
         draw_status_bar_settings();
         break;
     }
     case StatusBarResetDefaults: {
         if (view != View::StatusBarSettings) return;
+        status_bar_dropdown = 0;
         ReaderSettings next = settings;
         next.fullscreen_reading = false;
         next.header_mode = "chapter";
@@ -1360,25 +1439,24 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         if (view == View::FileExplorer) {
             constexpr std::size_t per_page = 8;
             const std::size_t pages = std::max<std::size_t>(1, (explorer_items.size() + per_page - 1) / per_page);
-            if (id == Prev && explorer_page > 0) --explorer_page;
-            else if (id == Next && explorer_page + 1 < pages) ++explorer_page;
-            else return;
+            if (pages < 2) return;
+            explorer_page = id == Next ? (explorer_page + 1) % pages : (explorer_page + pages - 1) % pages;
             draw_explorer();
         } else if (view == View::LockScreens) {
-            if (id == Prev && lock_screen_page) --lock_screen_page;
-            else if (id == Next) ++lock_screen_page;
+            const std::size_t pages = std::max<std::size_t>(1, (lock_screens.size() + 5) / 6);
+            if (pages < 2) return;
+            lock_screen_page = id == Next ? (lock_screen_page + 1) % pages : (lock_screen_page + pages - 1) % pages;
             draw_lock_screens();
         } else if (view == View::Help) {
-            if (id == Prev && help_page) --help_page;
-            else if (id == Next && help_page + 1 < kHelpPages.size()) ++help_page;
-            else return;
+            const std::size_t pages = kHelpPages.size();
+            if (pages < 2) return;
+            help_page = id == Next ? (help_page + 1) % pages : (help_page + pages - 1) % pages;
             draw_help();
         } else if (view == View::Library) {
-            if (id == Prev && library_page)
-                --library_page;
-            else if (id == Next && library_page + 1 < library_pages())
-                ++library_page;
-            else return;
+            const auto pages = library_pages();
+            if (pages < 2) return;
+            library_page = id == Next ? (library_page + 1) % pages : (library_page + pages - 1) % pages;
+            library_page_chooser_open = false;
             draw_library();
         } else if (view == View::WifiSettings) {
             if (wifi_page != WifiPage::Add) return;
@@ -1386,15 +1464,16 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
             else if (id == Next) ++wifi_add_page;
             draw_wifi();
         } else if (view == View::Contents && contents_bookmarks) {
-            if (id == Prev && bookmark_page) --bookmark_page;
-            else if (id == Next) ++bookmark_page;
+            const int list_height = footer_zone - 166;
+            const auto per_page = std::max<std::size_t>(1, static_cast<std::size_t>(list_height / bookmark_row));
+            const auto pages = std::max<std::size_t>(1, (bookmarks.bookmarks.size() + per_page - 1) / per_page);
+            if (pages < 2) return;
+            bookmark_page = id == Next ? (bookmark_page + 1) % pages : (bookmark_page + pages - 1) % pages;
             draw_contents();
         } else if (view == View::Contents) {
-            if (id == Prev && toc_page)
-                --toc_page;
-            else if (id == Next && toc_page + 1 < toc_starts.size())
-                ++toc_page;
-            else return;
+            const auto pages = toc_starts.size();
+            if (pages < 2) return;
+            toc_page = id == Next ? (toc_page + 1) % pages : (toc_page + pages - 1) % pages;
             reset_contents_jump();
             draw_contents();
         } else {
@@ -1531,8 +1610,12 @@ bool ReaderApp::Impl::slider_contact_input(const AppInput& input) {
         if (!input.touch || input.event.phase == Phase::End || input.event.phase == Phase::Cancel) active_slider = 0;
         return false;
     }
-    constexpr int slider_x = 220, slider_w = 440;
-    constexpr int bright_y = 948, warm_y = 1014, slider_h = 54;
+    if (view != View::Tools || !frontlight_supported) {
+        if (input.event.phase == Phase::End || input.event.phase == Phase::Cancel) active_slider = 0;
+        return false;
+    }
+    constexpr int slider_x = 100, slider_w = 484;
+    constexpr int bright_y = 872, warm_y = 934, slider_h = 52;
     const auto pct_for = [](int x) {
         return std::clamp((x - slider_x) * 100 / slider_w, 0, 100);
     };
@@ -1661,7 +1744,15 @@ void ReaderApp::Impl::input(const AppInput &input) {
             else if (input.event.input == Input::K1 || input.event.input == Input::Previous) statistics_control(Prev);
             else if (input.event.input == Input::K3 || input.event.input == Input::Next) statistics_control(Next);
         } else for (const auto& hit : hits) {
-            if (hit.contains(input.x, input.y)) { statistics_control(hit.id); break; }
+            if (hit.contains(input.x, input.y)) {
+                if (hit.id == Library || hit.id == Import || hit.id == Settings) {
+                    cancel_statistics_query();
+                    control(hit.id);
+                } else {
+                    statistics_control(hit.id);
+                }
+                break;
+            }
         }
         return;
     }
