@@ -36,21 +36,21 @@ Firmware đọc sách mã nguồn mở dành riêng cho **Read Pico** (`ESP32-S3
 
 ## Có gì mới ở bản 2.0.0
 
-- Thiết kế lại toàn bộ giao diện theo phong cách **Literata Duo** gọn gàng, tương phản cao trên mọi tab, menu đọc sách và màn hình con.
-- Gộp thanh chuyển mục trong trình đọc thành 1 hàng (`Contents · Layout · Sync · Mode`), mở rộng khung Live Preview và hỗ trợ lật trang xoay vòng.
-- Thêm màn hình khóa **Bookshelf Collage** ghép bìa sách thật nghiêng 15° kèm công tắc **Recent / Random**, tùy chỉnh tiêu đề và xem trước trực tiếp.
-- Nâng cấp **File Explorer** với đầy đủ **Copy / Paste**, **Move**, **Rename**, **New Folder** và **Delete**.
-- Thêm menu chọn dạng droplist cho Header & Footer và lưu tiến độ theo tên file sách dễ nhận biết trong `PicoPage/books/` (tương thích dữ liệu cũ).
-- Cập nhật hướng dẫn **Help** chuẩn phần cứng **Read Pico** (`K1/K2/K3` & lưới chạm `3×3`), sửa canh giữa con trỏ Quick Jump và lỗi cắt chữ ở Lịch năm, Thống kê sách & Giới thiệu.
+- Làm mới toàn bộ giao diện theo phong cách **Literata Duo** gọn gàng, độ tương phản cao và đồng nhất mọi màn hình.
+- Gộp thanh chuyển mục trong trình đọc thành 1 hàng (`Contents · Layout · Sync · Mode`), mở rộng Live Preview và hỗ trợ lật trang xoay vòng.
+- Ra mắt màn hình khóa **Bookshelf Collage** ghép bìa sách thật nghiêng 15° kèm tùy chọn **Recent / Random**, tiêu đề riêng và xem trước trực tiếp.
+- Nâng cấp **File Explorer** đầy đủ thao tác: **Copy / Paste**, **Move**, **Rename**, **New Folder** và **Delete**.
+- Bổ sung menu thả xuống cho Header & Footer, lưu tiến độ theo tên tệp rõ ràng trong `PicoPage/books/` (tương thích dữ liệu cũ).
+- Cập nhật **Help** chuẩn phần cứng Read Pico (`K1/K2/K3`, lưới `3×3`), sửa lỗi canh giữa Quick Jump và lỗi cắt chữ ở Lịch năm, Thống kê sách & Giới thiệu.
 
 ## Tính năng nổi bật
 
-- **Giao diện Literata Duo & Đọc ngoại tuyến**: Tích hợp sẵn bộ chữ **Literata Regular & Bold (OFL 1.1)** hiển thị tiếng Việt sắc nét, đọc trực tiếp EPUB/TXT, **Popup chú thích nổi**, **Dark Mode** (chống chớp giật), **Quick Jump** (nhảy theo chương hoặc phần trăm) và xem trước trực tiếp 2 chế độ **Publisher / Uniform** (font, 5 mức độ đậm, cỡ chữ, giãn dòng, lề, khoảng cách đoạn, thụt đầu dòng, canh lề).
-- **Màn hình khóa Ghép bìa & Pin bền bỉ**: 5 chế độ màn hình chờ (**Bìa sách**, **Giữ nguyên trang đang đọc**, **Tối giản**, **Ảnh tùy chọn / PNG trong suốt phủ lên trang đọc**, và **Bookshelf Collage** ghép bìa sách có chọn Recent/Random & tiêu đề tùy chỉnh); ngủ 2 tầng **Auto Sleep** (`0–60 phút`) và **Auto Power Off** Soft Sleep (`0–360 phút`).
-- **Tối ưu hiển thị E-Ink**: 3 chế độ làm mới **Clear**, **Balanced** (16 mức xám), **Fast**, tùy chỉnh chu kỳ full refresh (`0–30 trang`), giữ yên vùng Header & Footer khi lật trang, hiệu ứng lật trang thử nghiệm và tự động ngắt cao áp màn hình.
-- **Đầu/Chân trang & Thống kê đọc sách**: Tùy biến đầy đủ thanh tiêu đề, đồng hồ UTC+7, tiến độ, pin, thanh tiến trình qua menu droplist; tích hợp **Thống kê đọc sách** với biểu đồ 7 ngày, lịch nhiệt theo năm/tháng và thống kê chi tiết từng cuốn.
-- **Tùy biến phím & cảm ứng**: Gán lại chức năng cả 3 phím cảm ứng dưới (`K1 Trái`, `K2 Giữa` hỗ trợ nhảy về Thư viện, `K3 Phải`) và toàn bộ lưới chạm `3×3` khi đọc.
-- **Quản lý tệp, Tải font & Kết nối**: **File Explorer** đầy đủ (**Copy / Paste**, **Move**, **Rename**, **New Folder**, **Delete**), tải font trực tiếp qua Wi-Fi (**Download Fonts**, bật cùng lúc tới 6 font fallback), truyền sách qua **USB & Wi-Fi**, **KOReader Sync**, từ điển ngoại tuyến **StarDict**, lưu tiến độ dễ đọc tại `PicoPage/books/` và cập nhật **OTA qua Wi-Fi**.
+- **Literata Duo & Đọc ngoại tuyến**: Bộ chữ **Literata Regular & Bold (OFL 1.1)** sắc nét; đọc EPUB/TXT, Popup chú thích nổi, **Dark Mode** êm mắt, **Quick Jump** và xem trước trực tiếp 2 chế độ **Publisher / Uniform**.
+- **Màn hình khóa & Pin bền bỉ**: 5 chế độ màn hình chờ (**Bìa sách**, **Giữ nguyên trang**, **Tối giản**, **Ảnh/PNG tùy chọn**, **Bookshelf Collage**); ngủ 2 tầng **Auto Sleep** (`0–60 phút`) và **Auto Power Off** (`0–360 phút`).
+- **Tối ưu hiển thị E-Ink**: 3 chế độ làm mới (**Clear**, **Balanced** 16 mức xám, **Fast**), chỉnh chu kỳ full refresh (`0–30 trang`), giữ tĩnh Header & Footer khi lật trang và tự ngắt cao áp.
+- **Đầu/Chân trang & Thống kê**: Tùy biến tiêu đề, đồng hồ UTC+7, tiến độ, pin qua menu droplist; theo dõi biểu đồ 7 ngày, lịch nhiệt năm/tháng và số liệu từng cuốn.
+- **Tùy biến phím & Cảm ứng**: Gán lại 3 phím cảm ứng dưới (`K1 Trái`, `K2 Giữa` về Thư viện, `K3 Phải`) và toàn bộ lưới chạm `3×3` khi đọc.
+- **Quản lý tệp & Kết nối**: **File Explorer** trọn bộ, tải font qua Wi-Fi (tới 6 font fallback), truyền sách USB/Wi-Fi, **KOReader Sync**, từ điển **StarDict** và cập nhật **OTA**.
 
 ## Bắt đầu nhanh
 

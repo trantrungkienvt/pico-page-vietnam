@@ -36,21 +36,21 @@ Open-source e-reader firmware for the **Read Pico** (`ESP32-S3`, 4.7" 684×1216 
 
 ## What's New in 2.0.0
 
-- Complete **Literata Duo** editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.
-- Unified 1-row in-book menu (`Contents · Layout · Sync · Mode`) with enlarged Live Preview, single-line action bar, and wrap-around pagination.
-- New **Bookshelf Collage** lock screen with 15° tilted real book covers, **Recent / Random** order switch, custom title, and live preview.
-- Upgraded **File Explorer** with **Copy / Paste**, **Move**, **Rename**, **New Folder**, and **Delete**.
-- Added Header & Footer dropdown menus and human-readable `PicoPage/books/<Book Name>/` progress folders (compatible with legacy folders).
-- Updated Help hardware guide for **Read Pico** (`K1/K2/K3` & `3×3` touch), and fixed Quick Jump cursor alignment and truncated labels in Year Calendar, Book Statistics, and About.
+- Refreshed the entire UI in a clean, high-contrast **Literata Duo** style for a consistent look across every screen.
+- Consolidated the reader's navigation bar into a single row (`Contents · Layout · Sync · Mode`), expanded Live Preview, and added loop-around page turning.
+- Introduced the **Bookshelf Collage** lock screen, displaying real book covers tilted at 15° with **Recent / Random** modes, custom titles, and live preview.
+- Upgraded **File Explorer** with full file operations: **Copy / Paste**, **Move**, **Rename**, **New Folder**, and **Delete**.
+- Added dropdown menus for Header & Footer and switched reading progress to readable file names in `PicoPage/books/` (backward-compatible with older data).
+- Updated **Help** to match Read Pico hardware (`K1/K2/K3` and the `3×3` touch grid), fixed Quick Jump cursor centering, and resolved text clipping in the yearly calendar, book stats, and About screen.
 
 ## Key Features
 
-- **Literata Duo UI & Offline Reading**: Embedded **Literata Regular & Bold (OFL 1.1)** with full English and Vietnamese support, direct EPUB/TXT reading, inline EPUB **Footnote Popup**, **Dark Mode** (fast equalized-black refresh), **Quick Jump** (by chapter or percentage), and live **Publisher / Uniform** layout preview (font, 5-level weight, size, spacing, margins, paragraph gap, indent, alignment).
-- **Bookshelf Collage & Flexible Sleep**: 5 sleep screen styles (**Book Cover**, **Keep Book Page**, **Simple**, **Custom Image / Transparent PNG Overlay**, and **Bookshelf Collage** with Recent/Random shuffle & custom sticker title), plus two-stage **Auto Sleep** (`0–60 min`) and **Auto Power Off** Soft Sleep (`0–360 min`).
-- **E-Ink Display Optimization**: **Clear**, **Balanced** (16-gray), and **Fast** refresh modes, configurable full-refresh interval (`0–30 pages`), unchanged Header & Footer hold during page turns, experimental page-turn effects, and automatic HV rail cutoff.
-- **Header, Footer & Reading Statistics**: Customizable reading header/footer with modal dropdown pickers (title, UTC+7 clock, progress, battery, progress bar thickness) and built-in **Reading Statistics** (daily chart, year/month heatmap calendars, and per-book stats).
-- **Controls & Touch**: Remap all 3 capacitive keys (`K1 Left`, `K2 Center` including Library jump, `K3 Right`) and all 9 cells of the `3×3` reading tap grid.
-- **File Explorer, Fonts & Connect**: Built-in **File Explorer** (**Copy / Paste**, **Move**, **Rename**, **New Folder**, **Delete**), Wi-Fi **Download Fonts** (Vietnamese & CJK fallbacks, up to 6 active simultaneously), **USB & Wi-Fi Transfer**, **KOReader Sync**, **StarDict** offline dictionaries, readable `PicoPage/books/` progress storage, and one-tap **Wi-Fi OTA** updates.
+- **Literata Duo & Offline Reading**: Built-in crisp **Literata Regular & Bold (OFL 1.1)** fonts; EPUB/TXT support, floating footnote popups, eye-friendly **Dark Mode**, **Quick Jump**, and live previews for **Publisher / Uniform** layouts.
+- **Lock Screens & Long Battery Life**: 5 standby modes (**Book Cover**, **Keep Current Page**, **Minimal**, **Custom Image/PNG**, and **Bookshelf Collage**); two-stage sleep with **Auto Sleep** (`0–60 min`) and **Auto Power Off** (`0–360 min`).
+- **E-Ink Display Optimization**: 3 refresh modes (**Clear**, **Balanced** 16-level grayscale, **Fast**), adjustable full-refresh intervals (`0–30 pages`), static Header & Footer during page turns, and automatic high-voltage cutoff.
+- **Headers, Footers & Reading Stats**: Customize titles, UTC+7 clock, progress, and battery via dropdowns; track habits with a 7-day chart, monthly/yearly heatmaps, and per-book stats.
+- **Button & Touch Customization**: Remap all 3 bottom touch keys (`K1 Left`, `K2 Center` to jump to Library, `K3 Right`) and the entire `3×3` in-reader touch grid.
+- **File Management & Connectivity**: Full **File Explorer**, Wi-Fi font downloads (up to 6 fallback fonts), USB/Wi-Fi book transfer, **KOReader Sync**, **StarDict** offline dictionaries, and **OTA** updates.
 
 ## Quick Start
 
