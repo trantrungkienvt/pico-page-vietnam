@@ -440,9 +440,10 @@ void ReaderApp::Impl::draw_reading_settings() {
     canvas.fill_rect(236, 130, 2, 60, 1);
     canvas.fill_rect(448, 130, 2, 60, 1);
 
-    // Refresh Interval & Page Effects card [24, 208, 636, 164]
-    outline(24, 208, 636, 164, 2, 1);
+    // Refresh Interval, Page Effects & Anti-aliasing card [24, 208, 636, 246]
+    outline(24, 208, 636, 246, 2, 1);
     canvas.fill_rect(42, 289, 600, 2, 9);
+    canvas.fill_rect(42, 371, 600, 2, 9);
     const auto card_row = [&](int id, const std::string& title, const std::string& sub, const std::string& val, int ry) {
         const int mid = ry + 41;
         text(ui, title, 42, top_for_middle(ui, 23, sub.empty() ? mid : mid - 13), 23, 350, 1, false);
@@ -460,18 +461,37 @@ void ReaderApp::Impl::draw_reading_settings() {
         if (option.effect == page_effect)
             card_row(PageEffects, tr("翻页效果"), en ? "Off, Ripple, Diagonal, Touch" : "", tr(option.title), 290);
     }
-
-    // Typography Defaults & Offline Dictionaries card [24, 434, 636, 172]
-    text(ui, en ? "TYPOGRAPHY & DICTIONARIES" : tr("排版"), 24, 404, 19, 636, 3, false);
-    outline(24, 434, 636, 172, 2, 1);
-    canvas.fill_rect(42, 519, 600, 2, 9);
     {
-        const int mid = 434 + 43;
+        const int mid = 372 + 41;
+        text(ui, en ? "Anti-aliasing" : "字体抗锯齿", 42, top_for_middle(ui, 23, mid - 13), 23, 380, 1, false);
+        text(ui, en ? "Off = 1-bit fast DU (~2x faster)" : "关闭启用 1-bit 快速 DU 翻页", 42, top_for_middle(ui, 18, mid + 15), 18, 410, 3, false);
+        constexpr int sw = 148, sh = 46, sx = 640 - sw, half = sw / 2;
+        const int sy = mid - sh / 2;
+        if (settings.anti_aliasing) {
+            canvas.fill_rect(sx, sy, half, sh, 1);
+            center_font(ui_bold, "On", sx, top_for_middle(ui_bold, 20, mid), half, 20, 15, false);
+            center_font(ui, "Off", sx + half, top_for_middle(ui, 20, mid), half, 20, 1, false);
+        } else {
+            canvas.fill_rect(sx + half, sy, half, sh, 1);
+            center_font(ui, "On", sx, top_for_middle(ui, 20, mid), half, 20, 1, false);
+            center_font(ui_bold, "Off", sx + half, top_for_middle(ui_bold, 20, mid), half, 20, 15, false);
+        }
+        outline(sx, sy, sw, sh, 2, 1);
+        canvas.fill_rect(sx + half, sy, 2, sh, 1);
+        hits.push_back({24, 372, 636, 82, AntiAliasingToggle});
+    }
+
+    // Typography Defaults & Offline Dictionaries card [24, 516, 636, 172]
+    text(ui, en ? "TYPOGRAPHY & DICTIONARIES" : tr("排版"), 24, 486, 19, 636, 3, false);
+    outline(24, 516, 636, 172, 2, 1);
+    canvas.fill_rect(42, 601, 600, 2, 9);
+    {
+        const int mid = 516 + 43;
         text(ui_bold, tr("默认排版"), 42, top_for_middle(ui_bold, 24, mid - 14), 24, 380, 1, false);
         text(ui, typography_summary(values), 42, top_for_middle(ui, 19, mid + 16), 19, 440, 3, false);
         if (has_book()) {
             text(ui, "›", 632, top_for_middle(ui, 28, mid), 28, 24, 1, false);
-            hits.push_back({24, 434, 636, 86, Typography});
+            hits.push_back({24, 516, 636, 86, Typography});
         } else {
             const std::string hint = tr("打开书后可调整");
             const int hw = std::min(text_width(ui, hint, 19), 200);
@@ -479,7 +499,7 @@ void ReaderApp::Impl::draw_reading_settings() {
         }
     }
     card_row(DictionaryOpen, tr("离线词典"), en ? "StarDict lookup while reading" : "",
-             trf("已启用 {count} 套", {{"count", std::to_string(settings.dictionary_enabled.size())}}), 520);
+             trf("已启用 {count} 套", {{"count", std::to_string(settings.dictionary_enabled.size())}}), 602);
 
     button(FullRefresh, tr("立即全刷"), 24, 1080, 636, 82, false, 26, false);
 }

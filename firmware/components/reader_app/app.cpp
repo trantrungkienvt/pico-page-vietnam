@@ -287,6 +287,22 @@ const graphics::Canvas &ReaderApp::canvas() const {
         for (; i < n; ++i) dst[i] = static_cast<std::uint8_t>(src[i] ^ 0xFFu);
         return impl_->dark_canvas;
     }
+    if (mono_du_page_update()) {
+        if (impl_->dark_canvas.width() != impl_->canvas.width() ||
+            impl_->dark_canvas.height() != impl_->canvas.height()) {
+            impl_->dark_canvas = graphics::Canvas(impl_->canvas.width(), impl_->canvas.height());
+        }
+        const auto* src = impl_->canvas.data();
+        auto* dst = impl_->dark_canvas.data();
+        const auto n = impl_->canvas.pixels().size();
+        for (std::size_t i = 0; i < n; ++i) {
+            const std::uint8_t b = src[i];
+            const std::uint8_t hi = (b >> 4) <= 9 ? 0x00u : 0xF0u;
+            const std::uint8_t lo = (b & 0x0Fu) <= 9 ? 0x00u : 0x0Fu;
+            dst[i] = static_cast<std::uint8_t>(hi | lo);
+        }
+        return impl_->dark_canvas;
+    }
     if (!impl_->dark_canvas.pixels().empty()) impl_->dark_canvas = graphics::Canvas(0, 0);
     return impl_->canvas;
 }
@@ -390,6 +406,13 @@ const std::optional<ReadingRecord> &ReaderApp::saved_record() const {
 }
 bool ReaderApp::fast_page_updates() const {
     return impl_->settings.refresh_preset == "fast";
+}
+bool ReaderApp::mono_du_page_update() const {
+    if (!impl_->pending || impl_->pending->purpose != FramePurpose::Body) return false;
+    if (impl_->pending->refresh == RefreshIntent::FullClean) return false;
+    if (impl_->settings.anti_aliasing || impl_->settings.dark_mode) return false;
+    if (impl_->settings.refresh_preset != "balanced" && impl_->settings.refresh_preset != "fast") return false;
+    return impl_->page.images.empty();
 }
 bool ReaderApp::has_reading_footer() const { return !impl_->settings.fullscreen_reading; }
 PageEffect ReaderApp::page_effect() const { return impl_->page_effect; }

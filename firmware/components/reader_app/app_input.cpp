@@ -653,6 +653,14 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         overlay(true);
         return;
     }
+    if (id == AntiAliasingToggle) {
+        settings.anti_aliasing = !settings.anti_aliasing;
+        edit_snapshot.config.settings.anti_aliasing = settings.anti_aliasing;
+        save_frontlight();
+        draw_refresh();
+        overlay();
+        return;
+    }
     if (id >= FrontlightToggle && id <= FrontlightWarmPreset && frontlight_supported) {
         if (id == FrontlightToggle) {
             settings.frontlight_enabled = !settings.frontlight_enabled;

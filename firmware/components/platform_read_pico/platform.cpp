@@ -768,7 +768,7 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
             baseline_valid = false;
             return failure(error, "Equalize-black GL16 unavailable", ESP_ERR_INVALID_STATE);
         }
-    } else if (changed_pixels_only && !clear) {
+    } else if (changed_pixels_only && !clear && page_waveform != PageWaveform::MonoDu) {
         pixel_table = page_waveform == PageWaveform::Gray8 ? changed_gray8.prepare(E0470_GRAY8_WAVEFORM)
                                                          : changed_gray16.prepare(E0470_WAVEFORM);
         if (!pixel_table) {
@@ -792,7 +792,8 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     }
     baseline_valid = false;
     epd_set_leading_skip(!clear && (page_waveform == PageWaveform::Gray16 ||
-                                  page_waveform == PageWaveform::Gray8));
+                                  page_waveform == PageWaveform::Gray8 ||
+                                  page_waveform == PageWaveform::MonoDu));
     EpdDrawError draw_result;
     constexpr int header_native_columns = 46;
     constexpr int footer_first_native_column = 1128;
@@ -814,6 +815,10 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else if (page_waveform == selected_effect && selected_effect != PageWaveform::Gray16) {
         draw_result = present_page_sweep(display, status.temperature_c, reverse_page_effect, page_turn_origin);
+    } else if (page_waveform == PageWaveform::MonoDu) {
+        if (region) draw_result = epd_hl_update_area(&display, MODE_DU, status.temperature_c,
+                                                     EpdRect{region->x, region->y, region->width, region->height});
+        else draw_result = epd_hl_update_screen_full(&display, MODE_DU, status.temperature_c);
     } else if (page_waveform == PageWaveform::Gray8) {
         epd_hl_waveform(&display, &E0470_GRAY8_WAVEFORM);
         draw_result = update();
