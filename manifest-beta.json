@@ -3,15 +3,15 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.1",
+  "version": "2.1.0-beta.2",
   "published_at": "2026-12-21",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.1-read_pico.bin",
-  "size": 3327728,
-  "sha256": "b8c3b9d566baa057fdba2df9ea227ddc64056726be8e07b88567a6a1c2ce39ad",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.2-read_pico.bin",
+  "size": 3328224,
+  "sha256": "154a1a5dae44664a716e3d7b5da2b017f83d60fb1f91a927dfc05ae69dd9ca3f",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Added Stable / Beta OTA update channel toggle in Settings -> Firmware Update.\n• Upgraded USB File Transfer to 8 KB multi-sector DMA for faster book copying.\n• Added 1 MB PSRAM LRU cache for inline EPUB images (instant 1-pass rendering on repeated chapter art).\n• Added Embedded fonts (On/Off) switch in Publisher layout with true @font-face priority.\n• Borderless full-width Layout live preview & fixed EPUB <br/> / heading margin collapsing.",
-  "notes_vi": "• Thêm công tắc kênh cập nhật OTA Stable / Beta ngay trong Settings -> Firmware Update.\n• Nâng cấp USB File Transfer lên multi-sector DMA 8 KB giúp chép sách nhanh hơn hẳn.\n• Thêm bộ đệm PSRAM LRU 1 MB cho ảnh minh họa EPUB (hiện tức thì chung 1 nhịp với chữ).\n• Bổ sung công tắc Embedded fonts (On/Off) trong Publisher layout, ưu tiên đúng font nhúng @font-face.\n• Bỏ khung cắt lề ở Live Preview và sửa khoảng trống <br/> / margin tiêu đề chương EPUB."
+  "notes": "• Fixed EPUB :first-letter drop-cap & raised-cap CSS layout (negative margin-top, % margin-left, tight right spacing matching Calibre).\n• Includes 8 KB multi-sector DMA USB transfer, 1 MB PSRAM inline EPUB image cache, Publisher Embedded fonts toggle, borderless live preview, Stable/Beta OTA channel toggle, and EPUB CSS fixes.",
+  "notes_vi": "• Sửa hiển thị CSS :first-letter (drop-cap & raised-cap) cho EPUB: hỗ trợ margin-top âm, margin-left theo % và khoảng cách chữ sát tự nhiên khớp chuẩn Calibre.\n• Bao gồm truyền sách USB DMA 8 KB, bộ đệm ảnh EPUB 1 MB PSRAM, công tắc Embedded fonts trong Publisher, Live Preview tràn viền, công tắc kênh OTA Stable/Beta và sửa CSS EPUB."
 }
