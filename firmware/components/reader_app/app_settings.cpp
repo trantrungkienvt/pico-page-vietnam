@@ -463,22 +463,33 @@ void ReaderApp::Impl::draw_reading_settings() {
     }
     {
         const int mid = 372 + 41;
-        text(ui, en ? "Anti-aliasing" : "字体抗锯齿", 42, top_for_middle(ui, 23, mid - 13), 23, 380, 1, false);
-        text(ui, en ? "Off = 1-bit fast DU (~2x faster)" : "关闭启用 1-bit 快速 DU 翻页", 42, top_for_middle(ui, 18, mid + 15), 18, 410, 3, false);
-        constexpr int sw = 148, sh = 46, sx = 640 - sw, half = sw / 2;
+        const std::string& aa = settings.anti_aliasing;
+        const char* sub = aa == "off"
+            ? (en ? "1-bit fast DU (~220 ms)" : "1-bit 快速 DU (~220 ms)")
+            : aa == "medium"
+            ? (en ? "Crisp gray (~360 ms · low ghost)" : "均衡去灰边 (~360 ms)")
+            : (en ? "Full 16-gray smooth (~430 ms)" : "16 级灰阶最平滑 (~430 ms)");
+        text(ui, en ? "Anti-aliasing" : "字体抗锯齿", 42, top_for_middle(ui, 23, mid - 13), 23, 350, 1, false);
+        text(ui, sub, 42, top_for_middle(ui, 18, mid + 15), 18, 350, 3, false);
+        constexpr int sw = 216, sh = 46, sx = 640 - sw, cell = sw / 3;
         const int sy = mid - sh / 2;
-        if (settings.anti_aliasing) {
-            canvas.fill_rect(sx, sy, half, sh, 1);
-            center_font(ui_bold, "On", sx, top_for_middle(ui_bold, 20, mid), half, 20, 15, false);
-            center_font(ui, "Off", sx + half, top_for_middle(ui, 20, mid), half, 20, 1, false);
-        } else {
-            canvas.fill_rect(sx + half, sy, half, sh, 1);
-            center_font(ui, "On", sx, top_for_middle(ui, 20, mid), half, 20, 1, false);
-            center_font(ui_bold, "Off", sx + half, top_for_middle(ui_bold, 20, mid), half, 20, 15, false);
+        const char* labels[3] = {"Off", "Med", "High"};
+        const char* vals[3] = {"off", "medium", "high"};
+        const int ids[3] = {AntiAliasingOff, AntiAliasingMedium, AntiAliasingHigh};
+        for (int i = 0; i < 3; ++i) {
+            const int cx = sx + i * cell;
+            const bool sel = aa == vals[i];
+            if (sel) {
+                canvas.fill_rect(cx, sy, cell, sh, 1);
+                center_font(ui_bold, labels[i], cx, top_for_middle(ui_bold, 19, mid), cell, 19, 15, false);
+            } else {
+                center_font(ui, labels[i], cx, top_for_middle(ui, 19, mid), cell, 19, 1, false);
+            }
+            hits.push_back({cx, 372, cell, 82, ids[i]});
         }
         outline(sx, sy, sw, sh, 2, 1);
-        canvas.fill_rect(sx + half, sy, 2, sh, 1);
-        hits.push_back({24, 372, 636, 82, AntiAliasingToggle});
+        canvas.fill_rect(sx + cell, sy, 2, sh, 1);
+        canvas.fill_rect(sx + cell * 2, sy, 2, sh, 1);
     }
 
     // Typography Defaults & Offline Dictionaries card [24, 516, 636, 172]

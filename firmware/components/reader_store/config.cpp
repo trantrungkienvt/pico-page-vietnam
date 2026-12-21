@@ -216,9 +216,13 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     value = toml_seek(table, "display.anti_aliasing");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "display.anti_aliasing";
-        diagnostic.detail = "expected boolean";
-        if (value.type != TOML_BOOLEAN) return false;
-        settings.anti_aliasing = value.u.boolean;
+        diagnostic.detail = "expected off, medium or high";
+        if (value.type == TOML_BOOLEAN) {
+            settings.anti_aliasing = value.u.boolean ? "high" : "off";
+        } else if (!string_value(value, settings.anti_aliasing) ||
+                   (settings.anti_aliasing != "off" && settings.anti_aliasing != "medium" && settings.anti_aliasing != "high")) {
+            return false;
+        }
     }
     value = toml_seek(table, "onboarding.in_progress");
     if (value.type != TOML_UNKNOWN) {
@@ -601,7 +605,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("frontlight.brightness", std::to_string(values.frontlight_brightness));
         fields.emplace_back("frontlight.warmth", std::to_string(values.frontlight_warmth));
         fields.emplace_back("display.dark_mode", values.dark_mode ? "true" : "false");
-        fields.emplace_back("display.anti_aliasing", values.anti_aliasing ? "true" : "false");
+        fields.emplace_back("display.anti_aliasing", quoted(values.anti_aliasing));
         fields.emplace_back("controls.key_k1", quoted(values.key_k1));
         fields.emplace_back("controls.key_k2", quoted(values.key_k2));
         fields.emplace_back("controls.key_k3", quoted(values.key_k3));
