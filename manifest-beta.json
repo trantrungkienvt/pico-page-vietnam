@@ -6,12 +6,12 @@
   "version": "2.1.0-beta.5",
   "published_at": "2026-12-21",
   "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.5-read_pico.bin",
-  "size": 3328448,
-  "sha256": "3797d2692e3843a4d8669ba4d6984b2125048f7243b26aa5b6e574830c8f3d88",
+  "size": 3330304,
+  "sha256": "2ad209519d94e7294219f196f6a9524c40c272f7b5631beb1e2b968fb05a9f24",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Restored clean Clear / Balanced / Fast E-Ink refresh modes.\n• Kept None (disabled) option for K1, K2, and K3 capacitive touch keys in Settings -> Controls & Touch.\n• Includes :first-letter CSS fix, 8 KB DMA USB transfer, 1 MB PSRAM EPUB image cache, Embedded fonts toggle, borderless live preview, and Stable/Beta OTA toggle.",
-  "notes_vi": "• Trả chế độ làm mới về 3 mức gọn gàng Clear / Balanced / Fast như bản beta.2.\n• Giữ tùy chọn None (tắt phím) cho 3 phím cảm ứng K1 / K2 / K3 trong Settings -> Controls & Touch.\n• Bao gồm sửa CSS :first-letter, truyền sách USB DMA 8 KB, bộ đệm ảnh EPUB 1 MB PSRAM, công tắc Embedded fonts, Live Preview tràn viền và kênh OTA Stable/Beta."
+  "notes": "• Simplified Anti-aliasing in Toolbar -> Mode & Settings -> Reading to a clean On/Off toggle (Off uses 1-bit fast MODE_DU ~2x faster with less ghosting on text pages).\n• Includes None (disabled) option for K1, K2, and K3 capacitive keys in Settings -> Controls & Touch.\n• Includes :first-letter CSS fix, 8 KB DMA USB transfer, 1 MB PSRAM EPUB image cache, Embedded fonts toggle, borderless live preview, and Stable/Beta OTA toggle.",
+  "notes_vi": "• Đưa Anti-aliasing (Khử răng cưa) trong Toolbar -> Mode & Settings -> Reading về công tắc On/Off gọn gàng (tắt dùng 1-bit MODE_DU lật nhanh gấp ~2 lần, ít bóng mờ).\n• Bao gồm tùy chọn None (tắt phím) cho 3 phím cảm ứng K1 / K2 / K3 trong Settings -> Controls & Touch.\n• Bao gồm sửa CSS :first-letter, truyền sách USB DMA 8 KB, bộ đệm ảnh EPUB 1 MB PSRAM, công tắc Embedded fonts, Live Preview tràn viền và kênh OTA Stable/Beta."
 }
