@@ -111,6 +111,7 @@ struct ReaderSettings {
     bool justify = false;
     bool fullscreen_reading = false;
     bool original_epub = true;
+    bool embedded_fonts = true;  // Publisher mode only: use EPUB @font-face embedded fonts when available.
     bool txt_reflow = false;
     std::string refresh_preset = "balanced";
     int balanced_full_refresh_pages = 25;

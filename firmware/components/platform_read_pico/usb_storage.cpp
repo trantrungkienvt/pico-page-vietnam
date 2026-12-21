@@ -22,6 +22,8 @@ bool host_started = false;
 UsbDriverState usb_driver = UsbDriverState::Stopped;
 std::uint8_t* sector = nullptr;
 constexpr std::uint32_t sector_bytes = 512;
+constexpr std::uint32_t kTransferSectors = 32; // 16 KB multi-sector DMA block (CMD18/CMD25)
+constexpr std::size_t kTransferBytes = kTransferSectors * sector_bytes;
 
 struct UsbConsolePhyState {
     bool pad_enabled, external_phy, software_selection, otg_selected;
@@ -65,15 +67,30 @@ int32_t transfer(uint8_t lun, uint32_t lba, uint32_t offset, void* buffer,
         const auto position = start + done;
         const auto block = static_cast<std::uint32_t>(position / sector_bytes);
         const auto within = static_cast<std::uint32_t>(position % sector_bytes);
-        const auto count = std::min(size - done, sector_bytes - within);
+        const std::uint32_t remaining = size - done;
         bool ok = true;
-        if (!write || within || count != sector_bytes)
+        std::uint32_t count = 0;
+        if (within == 0 && remaining >= sector_bytes) {
+            // Fast path: multi-sector DMA transfer (up to 16 KB / 32 sectors per SDMMC command)
+            const std::uint32_t sectors = std::min(remaining / sector_bytes, kTransferSectors);
+            count = sectors * sector_bytes;
+            if (write) {
+                std::memcpy(sector, bytes + done, count);
+                ok = sdmmc_write_sectors(&card, sector, block, sectors) == ESP_OK;
+            } else {
+                ok = sdmmc_read_sectors(&card, sector, block, sectors) == ESP_OK;
+                if (ok) std::memcpy(bytes + done, sector, count);
+            }
+        } else {
+            // Unaligned or partial-sector fallback (read-modify-write)
+            count = std::min(remaining, sector_bytes - within);
             ok = sdmmc_read_sectors(&card, sector, block, 1) == ESP_OK;
-        if (ok && write) {
-            std::memcpy(sector + within, bytes + done, count);
-            ok = sdmmc_write_sectors(&card, sector, block, 1) == ESP_OK;
-        } else if (ok) {
-            std::memcpy(bytes + done, sector + within, count);
+            if (ok && write) {
+                std::memcpy(sector + within, bytes + done, count);
+                ok = sdmmc_write_sectors(&card, sector, block, 1) == ESP_OK;
+            } else if (ok) {
+                std::memcpy(bytes + done, sector + within, count);
+            }
         }
         if (!ok) {
             invalidated.store(true);
@@ -99,7 +116,7 @@ bool start_usb_storage(std::string& error) {
         return false;
     }
     if (!release_card_for_usb(error)) return false;
-    sector = static_cast<std::uint8_t*>(heap_caps_malloc(sector_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    sector = static_cast<std::uint8_t*>(heap_caps_malloc(kTransferBytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     if (!sector) { error = "USB storage allocation failed"; return false; }
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
     host.max_freq_khz = SDMMC_FREQ_HIGHSPEED;

@@ -79,7 +79,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     }
     if (!(book ? allowed_fields(table, {"schema_version", "reader", "display"}, "", diagnostic)
                : allowed_fields(table, {"schema_version", "reader", "display", "library", "power", "frontlight", "controls", "status_bar", "network", "dictionary", "onboarding", "system", "statistics"}, "", diagnostic)) ||
-        !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
+        !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "embedded_fonts", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
         !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode"}, "display", diagnostic) ||
         !allowed_fields(toml_get(table, "library"), {"roots", "view", "sort", "folders"}, "library", diagnostic) ||
         !allowed_fields(toml_get(table, "dictionary"), {"enabled"}, "dictionary", diagnostic) ||
@@ -148,6 +148,13 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         diagnostic.detail = "expected a boolean";
         if (value.type != TOML_BOOLEAN) return false;
         settings.original_epub = value.u.boolean;
+    }
+    value = toml_seek(table, "reader.embedded_fonts");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "reader.embedded_fonts";
+        diagnostic.detail = "expected a boolean";
+        if (value.type != TOML_BOOLEAN) return false;
+        settings.embedded_fonts = value.u.boolean;
     }
     value = toml_seek(table, "reader.txt_reflow");
     if (value.type != TOML_UNKNOWN) {
@@ -546,6 +553,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
             {"display.balanced_full_refresh_pages", std::to_string(values.balanced_full_refresh_pages)},
             {"display.fast_full_refresh_pages", std::to_string(values.fast_full_refresh_pages)}};
     fields.emplace_back("reader.original_epub", values.original_epub ? "true" : "false");
+    fields.emplace_back("reader.embedded_fonts", values.embedded_fonts ? "true" : "false");
     if (!global) fields.emplace_back("reader.txt_reflow", values.txt_reflow ? "true" : "false");
     if (global) {
         std::string enabled = "[";
