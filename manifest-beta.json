@@ -3,15 +3,15 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.3",
+  "version": "2.1.0-beta.4",
   "published_at": "2026-12-21",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.3-read_pico.bin",
-  "size": 3330176,
-  "sha256": "192745ca02a624acd279dbd9f573bd0dbcd89cd71889ed6e17440a1f5642f9eb",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.4-read_pico.bin",
+  "size": 3331360,
+  "sha256": "ddbb9e8a329aff7b147c9f5eddc2d2dda02b26c8ce8eaf65b8da2cee24db09e5",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Added Anti-aliasing (On/Off) toggle in Toolbar -> Mode & Settings -> Reading (Off uses 1-bit fast MODE_DU ~2x faster with less ghosting on text pages).\n• Added None (disabled) option for K1, K2, and K3 capacitive touch keys in Settings -> Controls & Touch.\n• Includes :first-letter CSS fix, 8 KB DMA USB transfer, 1 MB PSRAM EPUB image cache, Embedded fonts toggle, borderless live preview, and Stable/Beta OTA toggle.",
-  "notes_vi": "• Thêm công tắc Anti-aliasing (On/Off) trong Toolbar -> Mode & Settings -> Reading (tắt sẽ dùng 1-bit MODE_DU lật nhanh gấp ~2 lần, ít bóng mờ hơn).\n• Thêm tùy chọn None (tắt phím) cho 3 phím cảm ứng K1 / K2 / K3 trong Settings -> Controls & Touch.\n• Bao gồm sửa CSS :first-letter, truyền sách USB DMA 8 KB, bộ đệm ảnh EPUB 1 MB PSRAM, công tắc Embedded fonts, Live Preview tràn viền và kênh OTA Stable/Beta."
+  "notes": "• Upgraded Anti-aliasing in Toolbar -> Mode & Settings -> Reading to 3 levels: Off (1-bit fast DU ~220 ms), Med (filtered Gray8 ~360 ms, low ghosting), High (16-gray ~430 ms).\n• Added None (disabled) option for K1, K2, and K3 capacitive keys in Settings -> Controls & Touch.\n• Includes :first-letter CSS fix, 8 KB DMA USB transfer, 1 MB PSRAM EPUB image cache, Embedded fonts toggle, borderless live preview, and Stable/Beta OTA toggle.",
+  "notes_vi": "• Nâng cấp Anti-aliasing (Khử răng cưa) trong Toolbar -> Mode & Settings -> Reading lên 3 mức: Off (1-bit DU ~220 ms), Med (Gray8 lọc viền ~360 ms, ít bóng mờ), High (16 mức xám ~430 ms).\n• Thêm tùy chọn None (tắt phím) cho 3 phím cảm ứng K1 / K2 / K3 trong Settings -> Controls & Touch.\n• Bao gồm sửa CSS :first-letter, truyền sách USB DMA 8 KB, bộ đệm ảnh EPUB 1 MB PSRAM, công tắc Embedded fonts, Live Preview tràn viền và kênh OTA Stable/Beta."
 }
