@@ -80,7 +80,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     if (!(book ? allowed_fields(table, {"schema_version", "reader", "display"}, "", diagnostic)
                : allowed_fields(table, {"schema_version", "reader", "display", "library", "power", "frontlight", "controls", "status_bar", "network", "dictionary", "onboarding", "system", "statistics"}, "", diagnostic)) ||
         !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "embedded_fonts", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
-        !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode"}, "display", diagnostic) ||
+        !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode", "anti_aliasing"}, "display", diagnostic) ||
         !allowed_fields(toml_get(table, "library"), {"roots", "view", "sort", "folders"}, "library", diagnostic) ||
         !allowed_fields(toml_get(table, "dictionary"), {"enabled"}, "dictionary", diagnostic) ||
         !allowed_fields(toml_get(table, "system"), {"language", "update_channel"}, "system", diagnostic) ||
@@ -213,6 +213,13 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         if (value.type != TOML_BOOLEAN) return false;
         settings.dark_mode = value.u.boolean;
     }
+    value = toml_seek(table, "display.anti_aliasing");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "display.anti_aliasing";
+        diagnostic.detail = "expected boolean";
+        if (value.type != TOML_BOOLEAN) return false;
+        settings.anti_aliasing = value.u.boolean;
+    }
     value = toml_seek(table, "onboarding.in_progress");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "onboarding.in_progress";
@@ -341,24 +348,27 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     const auto valid_zone_action = [](const std::string& a) {
         return a == "next" || a == "prev" || a == "refresh" || a == "tools";
     };
+    const auto valid_key_action = [&](const std::string& a) {
+        return valid_zone_action(a) || a == "none";
+    };
     value = toml_seek(table, "controls.key_k1");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k1";
-        diagnostic.detail = "expected next, prev, refresh or tools";
-        if (!string_value(value, settings.key_k1) || !valid_zone_action(settings.key_k1)) return false;
+        diagnostic.detail = "expected next, prev, refresh, tools or none";
+        if (!string_value(value, settings.key_k1) || !valid_key_action(settings.key_k1)) return false;
     }
     value = toml_seek(table, "controls.key_k2");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k2";
-        diagnostic.detail = "expected next, prev, refresh, tools or library";
+        diagnostic.detail = "expected next, prev, refresh, tools, library or none";
         if (!string_value(value, settings.key_k2) ||
-            (!valid_zone_action(settings.key_k2) && settings.key_k2 != "library")) return false;
+            (!valid_key_action(settings.key_k2) && settings.key_k2 != "library")) return false;
     }
     value = toml_seek(table, "controls.key_k3");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k3";
-        diagnostic.detail = "expected next, prev, refresh or tools";
-        if (!string_value(value, settings.key_k3) || !valid_zone_action(settings.key_k3)) return false;
+        diagnostic.detail = "expected next, prev, refresh, tools or none";
+        if (!string_value(value, settings.key_k3) || !valid_key_action(settings.key_k3)) return false;
     }
     value = toml_seek(table, "controls.touch_zones");
     if (value.type != TOML_UNKNOWN) {
@@ -591,6 +601,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("frontlight.brightness", std::to_string(values.frontlight_brightness));
         fields.emplace_back("frontlight.warmth", std::to_string(values.frontlight_warmth));
         fields.emplace_back("display.dark_mode", values.dark_mode ? "true" : "false");
+        fields.emplace_back("display.anti_aliasing", values.anti_aliasing ? "true" : "false");
         fields.emplace_back("controls.key_k1", quoted(values.key_k1));
         fields.emplace_back("controls.key_k2", quoted(values.key_k2));
         fields.emplace_back("controls.key_k3", quoted(values.key_k3));

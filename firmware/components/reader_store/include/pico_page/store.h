@@ -137,6 +137,7 @@ struct ReaderSettings {
     int frontlight_brightness = 30;  // Global only; 0..100.
     int frontlight_warmth = 50;  // Global only; 0 (cool) .. 100 (warm).
     bool dark_mode = false;  // Global only; inverted dark reading/UI mode.
+    bool anti_aliasing = true;  // Global only; true = smooth 16-gray text, false = crisp 1-bit fast MODE_DU for text pages.
     std::string key_k1 = "prev";     // Global only: prev, next, refresh or tools (K1 capacitive key, like Left Pill).
     std::string key_k2 = "refresh";  // Global only: refresh, library, tools, next or prev (K2 capacitive key, like Orange Dot).
     std::string key_k3 = "next";     // Global only: next, prev, refresh or tools (K3 capacitive key, like Right Pill).

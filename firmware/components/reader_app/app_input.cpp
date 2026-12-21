@@ -653,6 +653,14 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         overlay(true);
         return;
     }
+    if (id == AntiAliasingToggle) {
+        settings.anti_aliasing = !settings.anti_aliasing;
+        edit_snapshot.config.settings.anti_aliasing = settings.anti_aliasing;
+        save_frontlight();
+        draw_refresh();
+        overlay();
+        return;
+    }
     if (id >= FrontlightToggle && id <= FrontlightWarmPreset && frontlight_supported) {
         if (id == FrontlightToggle) {
             settings.frontlight_enabled = !settings.frontlight_enabled;
@@ -1204,6 +1212,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
             if (cur == "next") return "prev";
             if (cur == "prev") return "refresh";
             if (cur == "refresh") return "tools";
+            if (cur == "tools") return "none";
             return "next";
         };
         const auto cycle_k2 = [](const std::string& cur) -> std::string {
@@ -1211,6 +1220,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
             if (cur == "library") return "tools";
             if (cur == "tools") return "next";
             if (cur == "next") return "prev";
+            if (cur == "prev") return "none";
             return "refresh";
         };
         ReaderSettings next = settings;
@@ -1963,6 +1973,11 @@ void ReaderApp::Impl::input(const AppInput &input) {
                     break;
                 }
         }
+        return;
+    }
+    if ((input.event.input == Input::K1 && settings.key_k1 == "none") ||
+        (input.event.input == Input::K2 && settings.key_k2 == "none") ||
+        (input.event.input == Input::K3 && settings.key_k3 == "none")) {
         return;
     }
     if (view == View::Reading) {
