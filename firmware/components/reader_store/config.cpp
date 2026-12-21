@@ -83,7 +83,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode"}, "display", diagnostic) ||
         !allowed_fields(toml_get(table, "library"), {"roots", "view", "sort", "folders"}, "library", diagnostic) ||
         !allowed_fields(toml_get(table, "dictionary"), {"enabled"}, "dictionary", diagnostic) ||
-        !allowed_fields(toml_get(table, "system"), {"language"}, "system", diagnostic) ||
+        !allowed_fields(toml_get(table, "system"), {"language", "update_channel"}, "system", diagnostic) ||
         !allowed_fields(toml_get(table, "onboarding"), {"done", "in_progress"}, "onboarding", diagnostic) ||
         !allowed_fields(toml_get(table, "statistics"), {"enabled", "minimum_seconds", "maximum_seconds", "language"}, "statistics", diagnostic) ||
         !allowed_fields(toml_get(table, "network"), {"wifi_enabled"}, "network", diagnostic) ||
@@ -97,6 +97,14 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     diagnostic.detail = "expected zh-Hans or zh-Hant";
     std::string language;
     if (value.type != TOML_UNKNOWN && (!string_value(value, language) || !i18n::parse_language(language, settings.language))) return false;
+
+    value = toml_seek(table, "system.update_channel");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "system.update_channel";
+        diagnostic.detail = "expected stable or beta";
+        if (!string_value(value, settings.update_channel) ||
+            (settings.update_channel != "stable" && settings.update_channel != "beta")) return false;
+    }
 
     value = toml_seek(table, "reader.font");
     diagnostic.field = "reader.font";
@@ -558,6 +566,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("statistics.enabled", stats.enabled ? "true" : "false");
         fields.emplace_back("statistics.minimum_seconds", std::to_string(stats.minimum_seconds));
         fields.emplace_back("statistics.maximum_seconds", std::to_string(stats.maximum_seconds));
+        fields.emplace_back("system.update_channel", quoted(values.update_channel));
         fields.emplace_back("onboarding.done", values.onboarding_done ? "true" : "false");
         fields.emplace_back("network.wifi_enabled", values.wifi_enabled ? "true" : "false");
         fields.emplace_back("library.view", quoted(values.library_view));
@@ -771,6 +780,7 @@ StoreStatus save_settings(const std::string& root, const SettingsSnapshot& snaps
     }
     if (values.library_roots != effective.library_roots ||
         (book_only && (values.language != effective.language ||
+                       values.update_channel != effective.update_channel ||
                        values.library_view != effective.library_view ||
                        values.library_sort != effective.library_sort ||
                        values.library_folders != effective.library_folders ||

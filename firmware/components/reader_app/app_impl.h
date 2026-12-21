@@ -198,7 +198,7 @@ enum Control {
     SleepCollage, SleepCollageRecent, SleepCollageRandom, SleepCollageTitle, SleepCollagePreview,
     LockScreenBase = 52000,
     UpdateOpen = 53000, UpdateCheck, UpdateNotes, UpdateStart, UpdateConfirm, UpdateCancel,
-    UpdateRetry, UpdateLater, UpdateRestart, UpdateDismiss,
+    UpdateRetry, UpdateLater, UpdateRestart, UpdateDismiss, UpdateChannelStable, UpdateChannelBeta,
     FontEntryBase = 54000, FontAccept = 54300, FontCancel,
     DictionaryOpen = 55000, DictionaryScan, DictionaryClose, DictionaryExpand, DictionaryRetry,
     DictionarySources, DictionaryNextEntry, DictionaryStart = 55008, DictionaryEnd, DictionaryManage,
@@ -3353,6 +3353,14 @@ struct ReaderApp::Impl final : DisplayBackend {
     void cancel_font_download();
     void toggle_fallback_font(std::size_t index);
     void delete_downloaded_font(std::size_t index);
+    std::string update_manifest_url() const {
+        std::string url = update::manifest_url;
+        if (settings.update_channel == "beta") {
+            const auto pos = url.rfind("/manifest.json");
+            if (pos != std::string::npos) url.replace(pos, 14, "/manifest-beta.json");
+        }
+        return url;
+    }
     void update_begin(UpdateOperation::Kind kind);
     void update_cancel() {
         network::release(update_hold);
