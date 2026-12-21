@@ -653,17 +653,6 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         overlay(true);
         return;
     }
-    if (id == AntiAliasingOff || id == AntiAliasingMedium || id == AntiAliasingHigh) {
-        const std::string next_aa = id == AntiAliasingOff ? "off" : id == AntiAliasingMedium ? "medium" : "high";
-        if (settings.anti_aliasing != next_aa) {
-            settings.anti_aliasing = next_aa;
-            edit_snapshot.config.settings.anti_aliasing = next_aa;
-            save_frontlight();
-            draw_refresh();
-            overlay();
-        }
-        return;
-    }
     if (id >= FrontlightToggle && id <= FrontlightWarmPreset && frontlight_supported) {
         if (id == FrontlightToggle) {
             settings.frontlight_enabled = !settings.frontlight_enabled;

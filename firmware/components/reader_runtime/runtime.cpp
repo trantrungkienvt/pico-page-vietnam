@@ -583,10 +583,8 @@ Presentation present(pico_page::ReaderApp &app) {
         const auto selected = pico_page::platform::page_effect_waveform();
         const bool use_effect = app.pending_frame()->purpose == pico_page::FramePurpose::Body &&
                                 selected != PageWaveform::Gray16;
-        const int aa_level = app.reading_aa_level();
         pico_page::platform::set_page_waveform(use_effect ? selected :
-            aa_level == 0 ? PageWaveform::MonoDu :
-            (aa_level == 1 || app.fast_page_updates()) ? PageWaveform::Gray8 : PageWaveform::Gray16,
+            app.fast_page_updates() ? PageWaveform::Gray8 : PageWaveform::Gray16,
             app.pending_frame()->reverse_page_effect, app.pending_frame()->page_turn_origin);
         PP_DIAGNOSTIC(const auto frame_wait_started = esp_timer_get_time();)
         if (flash_lock) xSemaphoreTake(flash_lock, portMAX_DELAY);

@@ -440,10 +440,9 @@ void ReaderApp::Impl::draw_reading_settings() {
     canvas.fill_rect(236, 130, 2, 60, 1);
     canvas.fill_rect(448, 130, 2, 60, 1);
 
-    // Refresh Interval, Page Effects & Anti-aliasing card [24, 208, 636, 246]
-    outline(24, 208, 636, 246, 2, 1);
+    // Refresh Interval & Page Effects card [24, 208, 636, 164]
+    outline(24, 208, 636, 164, 2, 1);
     canvas.fill_rect(42, 289, 600, 2, 9);
-    canvas.fill_rect(42, 371, 600, 2, 9);
     const auto card_row = [&](int id, const std::string& title, const std::string& sub, const std::string& val, int ry) {
         const int mid = ry + 41;
         text(ui, title, 42, top_for_middle(ui, 23, sub.empty() ? mid : mid - 13), 23, 350, 1, false);
@@ -461,48 +460,18 @@ void ReaderApp::Impl::draw_reading_settings() {
         if (option.effect == page_effect)
             card_row(PageEffects, tr("翻页效果"), en ? "Off, Ripple, Diagonal, Touch" : "", tr(option.title), 290);
     }
-    {
-        const int mid = 372 + 41;
-        const std::string& aa = settings.anti_aliasing;
-        const char* sub = aa == "off"
-            ? (en ? "1-bit fast DU (~220 ms)" : "1-bit 快速 DU (~220 ms)")
-            : aa == "medium"
-            ? (en ? "Crisp gray (~360 ms · low ghost)" : "均衡去灰边 (~360 ms)")
-            : (en ? "Full 16-gray smooth (~430 ms)" : "16 级灰阶最平滑 (~430 ms)");
-        text(ui, en ? "Anti-aliasing" : "字体抗锯齿", 42, top_for_middle(ui, 23, mid - 13), 23, 350, 1, false);
-        text(ui, sub, 42, top_for_middle(ui, 18, mid + 15), 18, 350, 3, false);
-        constexpr int sw = 216, sh = 46, sx = 640 - sw, cell = sw / 3;
-        const int sy = mid - sh / 2;
-        const char* labels[3] = {"Off", "Med", "High"};
-        const char* vals[3] = {"off", "medium", "high"};
-        const int ids[3] = {AntiAliasingOff, AntiAliasingMedium, AntiAliasingHigh};
-        for (int i = 0; i < 3; ++i) {
-            const int cx = sx + i * cell;
-            const bool sel = aa == vals[i];
-            if (sel) {
-                canvas.fill_rect(cx, sy, cell, sh, 1);
-                center_font(ui_bold, labels[i], cx, top_for_middle(ui_bold, 19, mid), cell, 19, 15, false);
-            } else {
-                center_font(ui, labels[i], cx, top_for_middle(ui, 19, mid), cell, 19, 1, false);
-            }
-            hits.push_back({cx, 372, cell, 82, ids[i]});
-        }
-        outline(sx, sy, sw, sh, 2, 1);
-        canvas.fill_rect(sx + cell, sy, 2, sh, 1);
-        canvas.fill_rect(sx + cell * 2, sy, 2, sh, 1);
-    }
 
-    // Typography Defaults & Offline Dictionaries card [24, 516, 636, 172]
-    text(ui, en ? "TYPOGRAPHY & DICTIONARIES" : tr("排版"), 24, 486, 19, 636, 3, false);
-    outline(24, 516, 636, 172, 2, 1);
-    canvas.fill_rect(42, 601, 600, 2, 9);
+    // Typography Defaults & Offline Dictionaries card [24, 434, 636, 172]
+    text(ui, en ? "TYPOGRAPHY & DICTIONARIES" : tr("排版"), 24, 404, 19, 636, 3, false);
+    outline(24, 434, 636, 172, 2, 1);
+    canvas.fill_rect(42, 519, 600, 2, 9);
     {
-        const int mid = 516 + 43;
+        const int mid = 434 + 43;
         text(ui_bold, tr("默认排版"), 42, top_for_middle(ui_bold, 24, mid - 14), 24, 380, 1, false);
         text(ui, typography_summary(values), 42, top_for_middle(ui, 19, mid + 16), 19, 440, 3, false);
         if (has_book()) {
             text(ui, "›", 632, top_for_middle(ui, 28, mid), 28, 24, 1, false);
-            hits.push_back({24, 516, 636, 86, Typography});
+            hits.push_back({24, 434, 636, 86, Typography});
         } else {
             const std::string hint = tr("打开书后可调整");
             const int hw = std::min(text_width(ui, hint, 19), 200);
@@ -510,7 +479,7 @@ void ReaderApp::Impl::draw_reading_settings() {
         }
     }
     card_row(DictionaryOpen, tr("离线词典"), en ? "StarDict lookup while reading" : "",
-             trf("已启用 {count} 套", {{"count", std::to_string(settings.dictionary_enabled.size())}}), 602);
+             trf("已启用 {count} 套", {{"count", std::to_string(settings.dictionary_enabled.size())}}), 520);
 
     button(FullRefresh, tr("立即全刷"), 24, 1080, 636, 82, false, 26, false);
 }

@@ -205,7 +205,7 @@ enum Control {
     FrontlightToggle = 56000, FrontlightBrightDown, FrontlightBrightUp,
     FrontlightWarmDown, FrontlightWarmUp,
     FrontlightCoolPreset, FrontlightNeutralPreset, FrontlightWarmPreset,
-    DarkModeToggle, AntiAliasingOff, AntiAliasingMedium, AntiAliasingHigh, FrontlightBrightSlider, FrontlightWarmSlider,
+    DarkModeToggle, FrontlightBrightSlider, FrontlightWarmSlider,
     DictionaryPreviousSource, DictionaryNextSource,
     DictionaryStartPrevious, DictionaryStartNext, DictionaryEndPrevious, DictionaryEndNext,
     DictionaryToggleBase = 56000, DictionaryUpBase = 56100, DictionaryDownBase = 56200, DictionarySourceBase = 56400,
@@ -2913,11 +2913,10 @@ struct ReaderApp::Impl final : DisplayBackend {
         text(ui_bold, mode_labels[active_idx], 42, 226, 22, 596, 1, false);
         text(ui, descs[active_idx], 42, 258, 20, 596, 3, false);
 
-        // Refresh Options card [24, 344, 636, 264]
+        // Refresh Options card [24, 344, 636, 176]
         text(ui, en ? "REFRESH OPTIONS" : "刷新选项", 24, 316, 19, 636, 3, false);
-        outline(24, 344, 636, 264, 2, 1);
+        outline(24, 344, 636, 176, 2, 1);
         canvas.fill_rect(42, 431, 600, 2, 9);
-        canvas.fill_rect(42, 519, 600, 2, 9);
         {
             const int mid = 344 + 44;
             text(ui_bold, tr("自动全刷间隔"), 42, top_for_middle(ui_bold, 23, mid), 23, 340, 1, false);
@@ -2938,36 +2937,6 @@ struct ReaderApp::Impl final : DisplayBackend {
             const int ew = text_width(ui, eff, 21);
             text(ui, eff, 642 - ew, top_for_middle(ui, 21, mid), 21, ew + 2, 1, false);
             hits.push_back({24, 432, 636, 88, PageEffects});
-        }
-        {
-            const int mid = 520 + 44;
-            const std::string& aa = settings.anti_aliasing;
-            const char* sub = aa == "off"
-                ? (en ? "1-bit fast DU (~220 ms)" : "1-bit 快速 DU (~220 ms)")
-                : aa == "medium"
-                ? (en ? "Crisp gray (~360 ms · low ghost)" : "均衡去灰边 (~360 ms)")
-                : (en ? "Full 16-gray smooth (~430 ms)" : "16 级灰阶最平滑 (~430 ms)");
-            text(ui_bold, en ? "Anti-aliasing" : "字体抗锯齿", 42, top_for_middle(ui_bold, 23, mid - 13), 23, 350, 1, false);
-            text(ui, sub, 42, top_for_middle(ui, 18, mid + 15), 18, 350, 3, false);
-            constexpr int sw = 216, sh = 46, sx = 642 - sw, cell = sw / 3;
-            const int sy = mid - sh / 2;
-            const char* labels[3] = {"Off", "Med", "High"};
-            const char* vals[3] = {"off", "medium", "high"};
-            const int ids[3] = {AntiAliasingOff, AntiAliasingMedium, AntiAliasingHigh};
-            for (int i = 0; i < 3; ++i) {
-                const int cx = sx + i * cell;
-                const bool sel = aa == vals[i];
-                if (sel) {
-                    canvas.fill_rect(cx, sy, cell, sh, 1);
-                    center_font(ui_bold, labels[i], cx, top_for_middle(ui_bold, 19, mid), cell, 19, 15, false);
-                } else {
-                    center_font(ui, labels[i], cx, top_for_middle(ui, 19, mid), cell, 19, 1, false);
-                }
-                hits.push_back({cx, 520, cell, 88, ids[i]});
-            }
-            outline(sx, sy, sw, sh, 2, 1);
-            canvas.fill_rect(sx + cell, sy, 2, sh, 1);
-            canvas.fill_rect(sx + cell * 2, sy, 2, sh, 1);
         }
 
         button(FullRefresh, tr("立即全刷"), 24, 1094, 636, 84, true, 24, true);
@@ -3284,7 +3253,6 @@ struct ReaderApp::Impl final : DisplayBackend {
         values.frontlight_brightness = settings.frontlight_brightness;
         values.frontlight_warmth = settings.frontlight_warmth;
         values.dark_mode = settings.dark_mode;
-        values.anti_aliasing = settings.anti_aliasing;
         std::string detail;
         store.apply_settings(snapshot, values, false, detail);
     }
