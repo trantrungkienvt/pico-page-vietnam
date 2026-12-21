@@ -1,8 +1,17 @@
 {
   "board": "read_pico",
   "layout": "ota7",
-  "latest": "2.0.0",
+  "latest": "2.0.1",
   "releases": [
+    {
+      "version": "2.0.1",
+      "published_at": "2026-12-21",
+      "file": "pico-page-vietnam-2.0.1-read_pico.bin",
+      "size": 3324544,
+      "sha256": "503bda92bf7cb2df965b78702ded6ca54a1c0d1617e8af6ff45d81303bd7796f",
+      "notes": "• Added Stable / Beta OTA update channel toggle in Settings -> Firmware Update (identical to 2.0.0 otherwise).",
+      "notes_vi": "• Thêm công tắc kênh cập nhật OTA Stable / Beta trong Settings -> Firmware Update (giữ nguyên toàn bộ 2.0.0)."
+    },
     {
       "version": "2.0.0",
       "published_at": "2026-12-20",
