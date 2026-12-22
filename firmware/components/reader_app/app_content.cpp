@@ -126,7 +126,7 @@ void ReaderApp::Impl::prepare_next(const std::function<bool()>& stop) {
     if (!next_bitmap && body_cache_room()) {
         const StageTimer timer{"next_page_bitmap", 0};
         auto bitmap = std::make_unique<graphics::Canvas>();
-        if (graphics::render_page(*bitmap, body, *next_page, 1, stop, active_fonts)) next_bitmap = std::move(bitmap);
+        if (graphics::render_page(*bitmap, body, *next_page, 0, stop, active_fonts)) next_bitmap = std::move(bitmap);
         else if (stop && stop()) return;
     }
     prefetch_done = true;

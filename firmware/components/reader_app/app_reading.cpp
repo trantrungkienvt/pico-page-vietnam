@@ -519,7 +519,7 @@ bool ReaderApp::Impl::draw_page_content(const graphics::Page& planned, const gra
                 if (!prepared_image || !prepared_image_error.empty() ||
                     std::find(prepared_image_failures.begin(), prepared_image_failures.end(), box.begin) != prepared_image_failures.end())
                     draw_image_error(box);
-            return graphics::render_page(canvas, body, planned, 1, {}, fonts);
+            return graphics::render_page(canvas, body, planned, 0, {}, fonts);
         }
         if (async_content && progressive) {
             const auto& bid = document.metadata().book_id;
@@ -534,7 +534,7 @@ bool ReaderApp::Impl::draw_page_content(const graphics::Page& planned, const gra
                 }
             }
             body_images_pending = any_missing;
-            return graphics::render_page(canvas, body, planned, 1, {}, fonts);
+            return graphics::render_page(canvas, body, planned, 0, {}, fonts);
         }
         const auto cache_name = spec.original_epub && view == View::Typography ? std::string{} :
             page_image_cache_key(document.metadata().book_id, planned, spec);
@@ -547,7 +547,7 @@ bool ReaderApp::Impl::draw_page_content(const graphics::Page& planned, const gra
                 cached.resize(cached.size() - 32);
                 if (md5_hex(cached) == digest) {
                     std::memcpy(canvas.data(), cached.data(), cached.size());
-                    return graphics::render_page(canvas, body, planned, 1, {}, fonts);
+                    return graphics::render_page(canvas, body, planned, 0, {}, fonts);
                 }
             }
         }
@@ -568,7 +568,7 @@ bool ReaderApp::Impl::draw_page_content(const graphics::Page& planned, const gra
                 store.save_cache(cache_name, pixels);
         }
     }
-    return graphics::render_page(canvas, body, planned, 1, {}, fonts);
+    return graphics::render_page(canvas, body, planned, 0, {}, fonts);
 }
 
 bool ReaderApp::Impl::render_body(std::size_t start) {
