@@ -3,15 +3,15 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.6",
+  "version": "2.1.0-beta.7",
   "published_at": "2026-12-22",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.6-read_pico.bin",
-  "size": 3330288,
-  "sha256": "66be144cb54c86279d51add835d9b060254978757f49baa4f18e835c94985287",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.7-read_pico.bin",
+  "size": 3333008,
+  "sha256": "a4e26880c62632b9444fc63480e34c6a4e8293e7f101d0d065276c9a55b0f0c4",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Anti-aliasing: Simplified to an On / Off toggle (Off turns pages ~2x faster with darker text and less ghosting; image pages stay 16-gray).\n• Disable Touch Keys: Added None option for K1 / K2 / K3 in Controls & Touch.\n• EPUB & UI: Fixed :first-letter drop-caps, borderless Live Preview, and Embedded fonts toggle.\n• Performance & OTA: 8 KB USB DMA transfer, 1 MB PSRAM EPUB image cache, and Stable / Beta OTA channel selector.",
-  "notes_vi": "• Khử răng cưa (Anti-aliasing): Đưa về công tắc On / Off (tắt để lật nhanh gấp ~2 lần, chữ đậm và ít bóng mờ; trang ảnh vẫn giữ 16 mức xám).\n• Tắt phím cảm ứng: Thêm tùy chọn None cho cả 3 phím K1 / K2 / K3 trong Controls & Touch.\n• EPUB & Giao diện: Sửa drop-cap (:first-letter), Live Preview tràn viền và công tắc Embedded fonts.\n• Hiệu năng & OTA: USB DMA 8 KB, đệm ảnh EPUB 1 MB PSRAM và chọn kênh Stable / Beta."
+  "notes": "• Cleaner Balanced Page Turns: Boosted text-to-white erasure by +33% with zero speed loss or full-screen flash, and auto-cleans residual charge when toggling Anti-aliasing.\n• Anti-aliasing: Simple On / Off toggle (Off turns pages ~2x faster with darker text and less ghosting; image pages stay 16-gray).\n• Disable Touch Keys: Added None option for K1 / K2 / K3 in Controls & Touch.\n• EPUB & UI: Fixed :first-letter drop-caps, borderless Live Preview, and Embedded fonts toggle.\n• Performance & OTA: 8 KB USB DMA transfer, 1 MB PSRAM EPUB image cache, and Stable / Beta OTA channel selector.",
+  "notes_vi": "• Giảm bóng mờ Balanced: Tăng +33% lực xóa chữ cũ về nền trắng (không chậm thêm, không nháy đen) và tự xả sạch màn hình khi gạt công tắc Anti-aliasing.\n• Khử răng cưa (Anti-aliasing): Công tắc On / Off gọn gàng (tắt để lật nhanh gấp ~2 lần, chữ đậm và ít bóng mờ; trang ảnh vẫn giữ 16 mức xám).\n• Tắt phím cảm ứng: Thêm tùy chọn None cho cả 3 phím K1 / K2 / K3 trong Controls & Touch.\n• EPUB & Giao diện: Sửa drop-cap (:first-letter), Live Preview tràn viền và công tắc Embedded fonts.\n• Hiệu năng & OTA: USB DMA 8 KB, đệm ảnh EPUB 1 MB PSRAM và chọn kênh Stable / Beta."
 }
