@@ -3,11 +3,11 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.5",
-  "published_at": "2026-12-21",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.5-read_pico.bin",
-  "size": 3330304,
-  "sha256": "2ad209519d94e7294219f196f6a9524c40c272f7b5631beb1e2b968fb05a9f24",
+  "version": "2.1.0-beta.6",
+  "published_at": "2026-12-22",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.6-read_pico.bin",
+  "size": 3330288,
+  "sha256": "66be144cb54c86279d51add835d9b060254978757f49baa4f18e835c94985287",
   "data_schema": {
     "progress": 2,
     "config": 1
