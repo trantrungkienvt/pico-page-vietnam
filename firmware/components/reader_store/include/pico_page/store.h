@@ -114,8 +114,8 @@ struct ReaderSettings {
     bool embedded_fonts = true;  // Publisher mode only: use EPUB @font-face embedded fonts when available.
     bool txt_reflow = false;
     std::string refresh_preset = "balanced";
-    int balanced_full_refresh_pages = 25;
-    int fast_full_refresh_pages = 30;
+    int balanced_full_refresh_pages = 15;
+    int fast_full_refresh_pages = 15;
     static constexpr const char* default_library_root = "Books";
     std::vector<std::string> library_roots = {default_library_root};
     std::string library_view = "list";
