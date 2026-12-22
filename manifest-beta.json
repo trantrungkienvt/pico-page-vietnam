@@ -3,15 +3,15 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.7",
+  "version": "2.1.0-beta.8",
   "published_at": "2026-12-22",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.7-read_pico.bin",
-  "size": 3333008,
-  "sha256": "a4e26880c62632b9444fc63480e34c6a4e8293e7f101d0d065276c9a55b0f0c4",
+  "url": "https://trantrungkienvt.github.io/pico-page-vietnam/pico-page-vietnam-2.1.0-beta.8-read_pico.bin",
+  "size": 3337312,
+  "sha256": "f4310ce601500ca9d8b1cd3509bc23a2cb15b974d13cac48204c573671136dad",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Cleaner Balanced Page Turns: Boosted text-to-white erasure by +33% with zero speed loss or full-screen flash, and auto-cleans residual charge when toggling Anti-aliasing.\n• Anti-aliasing: Simple On / Off toggle (Off turns pages ~2x faster with darker text and less ghosting; image pages stay 16-gray).\n• Disable Touch Keys: Added None option for K1 / K2 / K3 in Controls & Touch.\n• EPUB & UI: Fixed :first-letter drop-caps, borderless Live Preview, and Embedded fonts toggle.\n• Performance & OTA: 8 KB USB DMA transfer, 1 MB PSRAM EPUB image cache, and Stable / Beta OTA channel selector.",
+  "notes": "Balanced 32 pha (~355 ms) + xếp hàng lật trang liên tiếp; công tắc Khử răng cưa On/Off; tùy chọn None cho K1/K2/K3; sửa drop-cap EPUB, USB DMA 8 KB & đệm ảnh 1 MB PSRAM.",
   "notes_vi": "• Giảm bóng mờ Balanced: Tăng +33% lực xóa chữ cũ về nền trắng (không chậm thêm, không nháy đen) và tự xả sạch màn hình khi gạt công tắc Anti-aliasing.\n• Khử răng cưa (Anti-aliasing): Công tắc On / Off gọn gàng (tắt để lật nhanh gấp ~2 lần, chữ đậm và ít bóng mờ; trang ảnh vẫn giữ 16 mức xám).\n• Tắt phím cảm ứng: Thêm tùy chọn None cho cả 3 phím K1 / K2 / K3 trong Controls & Touch.\n• EPUB & Giao diện: Sửa drop-cap (:first-letter), Live Preview tràn viền và công tắc Embedded fonts.\n• Hiệu năng & OTA: USB DMA 8 KB, đệm ảnh EPUB 1 MB PSRAM và chọn kênh Stable / Beta."
 }
