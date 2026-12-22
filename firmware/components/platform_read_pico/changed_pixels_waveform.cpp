@@ -67,4 +67,37 @@ bool build_equalize_black_waveform(const std::uint8_t* source, std::size_t sourc
     }
     return true;
 }
+
+bool build_clean_gl16_waveform(const std::uint8_t* source, std::size_t source_bytes,
+                               std::size_t phases,
+                               std::uint8_t* destination, std::size_t destination_bytes) {
+    if (!source || !destination || !phases || phases > source_bytes / waveform_phase_bytes ||
+        phases > destination_bytes / waveform_phase_bytes) return false;
+    const auto bytes = phases * waveform_phase_bytes;
+    const auto src = reinterpret_cast<std::uintptr_t>(source);
+    const auto dst = reinterpret_cast<std::uintptr_t>(destination);
+    if ((src <= dst ? dst - src : src - dst) < bytes) return false;
+    std::memcpy(destination, source, bytes);
+    constexpr unsigned to = 15;
+    constexpr std::size_t extra_white_phases = 6;
+    for (unsigned from = 0; from <= 9; ++from) {
+        const auto cell = to * 4 + from / 4;
+        const auto shift = 6 - 2 * (from % 4);
+        const auto mask = static_cast<std::uint8_t>(3u << shift);
+        std::size_t first_w = phases;
+        for (std::size_t phase = 0; phase < phases; ++phase) {
+            if (((destination[phase * waveform_phase_bytes + cell] >> shift) & 3u) == 2u) {
+                first_w = phase;
+                break;
+            }
+        }
+        if (first_w == phases || first_w <= 2) continue;
+        const std::size_t start = first_w > extra_white_phases + 2 ? first_w - extra_white_phases : 2;
+        for (std::size_t phase = start; phase < first_w; ++phase) {
+            auto& slot = destination[phase * waveform_phase_bytes + cell];
+            slot = static_cast<std::uint8_t>((slot & ~mask) | (2u << shift));
+        }
+    }
+    return true;
+}
 }

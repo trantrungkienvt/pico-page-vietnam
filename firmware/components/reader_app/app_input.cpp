@@ -656,6 +656,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     if (id == AntiAliasingToggle) {
         settings.anti_aliasing = !settings.anti_aliasing;
         edit_snapshot.config.settings.anti_aliasing = settings.anti_aliasing;
+        body_updates = 9999;  // Force clean GC16 on next reading page to clear residual DU charge
         save_frontlight();
         draw_refresh();
         overlay();

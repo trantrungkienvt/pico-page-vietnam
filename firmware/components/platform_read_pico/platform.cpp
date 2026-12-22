@@ -183,6 +183,33 @@ struct EqualizeBlackTable {
 DRAM_ATTR EqualizeBlackTable<E0470_GL16_FRAMES> equalize_black_gray16;
 DRAM_ATTR EqualizeBlackTable<E0470_GRAY8_GL16_FRAMES> equalize_black_gray8;
 
+template<std::size_t Phases>
+struct CleanGl16Table {
+    std::uint8_t lut[Phases * waveform_phase_bytes]{};
+    EpdWaveformPhases phases{};
+    const EpdWaveformPhases* ranges[1]{&phases};
+    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode* modes[1]{&mode};
+    EpdWaveform table{1, 1, modes, nullptr};
+    bool ready = false;
+
+    const EpdWaveform* prepare(const EpdWaveform& source) {
+        if (!ready) {
+            const auto* original = e0470_waveform_phases(&source, MODE_GL16);
+            if (source.num_temp_ranges != 1 || !original || !original->luts ||
+                original->phases != static_cast<int>(Phases) ||
+                !build_clean_gl16_waveform(original->luts, sizeof(lut), Phases,
+                                           lut, sizeof(lut))) return nullptr;
+            phases = *original;
+            phases.luts = lut;
+            table.temp_intervals = source.temp_intervals;
+            ready = true;
+        }
+        return &table;
+    }
+};
+DRAM_ATTR CleanGl16Table<E0470_GL16_FRAMES> clean_gray16;
+
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
     ESP_LOGE(tag, "%s", error.c_str());
@@ -824,7 +851,13 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else {
-        draw_result = update();
+        if (const auto* clean = clean_gray16.prepare(E0470_WAVEFORM)) {
+            epd_hl_waveform(&display, clean);
+            draw_result = update();
+            epd_hl_waveform(&display, &E0470_WAVEFORM);
+        } else {
+            draw_result = update();
+        }
     }
     epd_set_unchanged_header_hold(0);
     epd_set_unchanged_pixel_hold(-1);

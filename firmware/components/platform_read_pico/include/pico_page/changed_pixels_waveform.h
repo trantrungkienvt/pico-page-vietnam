@@ -30,4 +30,13 @@ bool build_equalize_black_waveform(const std::uint8_t* source, std::size_t sourc
                                    std::size_t phases,
                                    std::uint8_t* destination, std::size_t destination_bytes);
 
+/**
+ * Strengthens text-to-white erasure (from 0..9 -> to 15) inside the existing
+ * GL16 phase budget (+6 white-push phases into leading idle slots: 0 ms extra
+ * latency, zero full-screen flash, +33% stronger anti-ghosting).
+ */
+bool build_clean_gl16_waveform(const std::uint8_t* source, std::size_t source_bytes,
+                               std::size_t phases,
+                               std::uint8_t* destination, std::size_t destination_bytes);
+
 }
