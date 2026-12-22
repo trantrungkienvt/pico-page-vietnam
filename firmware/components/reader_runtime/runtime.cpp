@@ -33,6 +33,12 @@ constexpr std::int64_t idle_save_us = 2'000'000;
 constexpr std::int64_t idle_background_us = pico_page::ReaderApp::background_idle_ms * 1000;
 std::uint64_t presentation_sequence = 0;
 std::int64_t settled_us = 0;
+struct PresentedInputFrame {
+    std::int64_t started_us = 0;
+    pico_page::View view = pico_page::View::Library;
+    pico_page::FramePurpose purpose = pico_page::FramePurpose::Body;
+};
+std::optional<PresentedInputFrame> last_input_frame;
 constexpr std::int64_t portal_idle_us = 600'000'000;
 constexpr char manual_paused[] = "手动连接已暂停，点「立即连接」可恢复。";
 namespace diag = pico_page::diagnostics;
@@ -589,7 +595,8 @@ Presentation present(pico_page::ReaderApp &app) {
             app.pending_frame()->reverse_page_effect, app.pending_frame()->page_turn_origin);
         PP_DIAGNOSTIC(const auto frame_wait_started = esp_timer_get_time();)
         if (flash_lock) xSemaphoreTake(flash_lock, portMAX_DELAY);
-        PP_DIAGNOSTIC(const auto frame_present_started = esp_timer_get_time();)
+        const auto frame_present_started = esp_timer_get_time();
+        const PresentedInputFrame input_frame{frame_present_started, app.view(), app.pending_frame()->purpose};
         PP_DIAGNOSTIC(const auto measurement = diag::begin(diag::Kind::Frame,
             {app.pending_frame()->token.session, app.pending_frame()->token.layout,
              presentation_sequence, app.pending_frame()->token.request,
@@ -628,9 +635,11 @@ Presentation present(pico_page::ReaderApp &app) {
         if (!okay) {
             ESP_LOGE(tag, "Display transaction failed: %s", error.c_str());
             settled_us = esp_timer_get_time();
+            last_input_frame.reset();
             return Presentation::Failed;
         }
         settled_us = esp_timer_get_time();
+        last_input_frame = input_frame;
     }
     return Presentation::Presented;
 }
@@ -1077,6 +1086,7 @@ void pico_page::runtime::run() {
             if (tap.kind == EventKind::K1) input.event.input = pico_page::Input::K1;
             if (tap.kind == EventKind::K2) input.event.input = pico_page::Input::K2;
             if (tap.kind == EventKind::K3) input.event.input = pico_page::Input::K3;
+            if (input.queued && !app->keyboard_visible() && !app->accepts_queued_page_turn(input)) return;
 #ifdef CONFIG_PICO_PAGE_LEGACY_PERF_LOG
             const auto dispatched = esp_timer_get_time();
 #endif
@@ -1200,13 +1210,12 @@ void pico_page::runtime::run() {
             const auto tap = released_tap.accept(event, presentation_sequence);
             if (event.phase == pico_page::platform::EventPhase::End || event.phase == pico_page::platform::EventPhase::Cancel)
                 physical_source = 0;
-            if (tap && tap->time_us < settled_us && !app->keyboard_visible() &&
-                pico_page::platform::input_waiting_before(settled_us)) {
-#ifdef CONFIG_PICO_PAGE_LEGACY_PERF_LOG
-                ESP_LOGI(tag, "Input superseded: seq=%llu",
-                         static_cast<unsigned long long>(tap->sequence));
-#endif
-            } else if (tap) dispatch_tap(*tap, event);
+            const bool queued = tap && tap->time_us < settled_us;
+            const bool during_frame = queued && last_input_frame && last_input_frame->view == app->view() &&
+                tap->time_us >= last_input_frame->started_us;
+            const bool allow_queued_turn = during_frame && last_input_frame->purpose == pico_page::FramePurpose::Body;
+            if (tap && (!queued || allow_queued_turn || app->keyboard_visible()))
+                dispatch_tap(*tap, event);
             if (!physical_source) physical_sequence = 0;
             present(*app);
         }

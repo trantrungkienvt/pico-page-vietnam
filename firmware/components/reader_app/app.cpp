@@ -261,6 +261,9 @@ bool ReaderApp::can_drag_selection_at(int x, int y) const {
         return (hit.id == DictionaryStart || hit.id == DictionaryEnd) && hit.contains(x, y);
     });
 }
+bool ReaderApp::accepts_queued_page_turn(const AppInput& input) const {
+    return impl_->queued_page_turn(input) != Action::None;
+}
 bool ReaderApp::is_tools_library_tap(const AppInput::TouchBounds& bounds) const {
     return impl_->view == View::Tools && !impl_->pending &&
         std::any_of(impl_->hits.begin(), impl_->hits.end(), [&](const auto& hit) {

@@ -30,6 +30,7 @@
 #include "cst836u.h"
 #include "driver/gpio.h"
 #include "e0470_epaper_waveform.h"
+#include "e0470_waveform_trim.h"
 #include "epd_highlevel.h"
 #include "epdiy.h"
 #include "esp_log.h"
@@ -183,9 +184,10 @@ struct EqualizeBlackTable {
 DRAM_ATTR EqualizeBlackTable<E0470_GL16_FRAMES> equalize_black_gray16;
 DRAM_ATTR EqualizeBlackTable<E0470_GRAY8_GL16_FRAMES> equalize_black_gray8;
 
-template<std::size_t Phases>
 struct CleanGl16Table {
-    std::uint8_t lut[Phases * waveform_phase_bytes]{};
+    static constexpr std::size_t max_phases = E0470_FULL_GL16_FRAMES;
+    std::uint8_t trimmed[max_phases][16][4]{};
+    std::uint8_t lut[max_phases * waveform_phase_bytes]{};
     EpdWaveformPhases phases{};
     const EpdWaveformPhases* ranges[1]{&phases};
     const EpdWaveformMode mode{MODE_GL16, 1, ranges};
@@ -195,12 +197,23 @@ struct CleanGl16Table {
 
     const EpdWaveform* prepare(const EpdWaveform& source) {
         if (!ready) {
-            const auto* original = e0470_waveform_phases(&source, MODE_GL16);
-            if (source.num_temp_ranges != 1 || !original || !original->luts ||
-                original->phases != static_cast<int>(Phases) ||
-                !build_clean_gl16_waveform(original->luts, sizeof(lut), Phases,
+            const auto* full = e0470_waveform_phases(&E0470_FULL_WAVEFORM, MODE_GL16);
+            if (source.num_temp_ranges != 1 || !full || !full->luts ||
+                full->phases > static_cast<int>(max_phases)) return nullptr;
+            constexpr e0470_trim_t trim{
+                .erase_max = 8,
+                .sat_cut = 7,
+                .white_sat_cut = 0,
+                .hold = 3,
+            };
+            const int trimmed_phases = e0470_waveform_trim(full, &trim, trimmed);
+            if (trimmed_phases <= 0 || trimmed_phases > static_cast<int>(max_phases)) return nullptr;
+            const auto bytes = static_cast<std::size_t>(trimmed_phases) * waveform_phase_bytes;
+            if (!build_clean_gl16_waveform(reinterpret_cast<const std::uint8_t*>(trimmed),
+                                           bytes, static_cast<std::size_t>(trimmed_phases),
                                            lut, sizeof(lut))) return nullptr;
-            phases = *original;
+            phases = *full;
+            phases.phases = trimmed_phases;
             phases.luts = lut;
             table.temp_intervals = source.temp_intervals;
             ready = true;
@@ -208,7 +221,7 @@ struct CleanGl16Table {
         return &table;
     }
 };
-DRAM_ATTR CleanGl16Table<E0470_GL16_FRAMES> clean_gray16;
+DRAM_ATTR CleanGl16Table clean_gray16;
 
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);

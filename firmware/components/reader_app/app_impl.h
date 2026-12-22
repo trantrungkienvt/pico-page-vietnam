@@ -4300,6 +4300,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     bool draw_statistics_status_footer();
     void draw_statistics_data_management(bool all);
     std::string statistics_duration(std::uint64_t duration_ms) const;
+    Action queued_page_turn(const AppInput& input) const;
     void input(const AppInput &input);
 };
 

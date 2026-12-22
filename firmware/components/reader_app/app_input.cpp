@@ -1687,6 +1687,28 @@ bool ReaderApp::Impl::slider_contact_input(const AppInput& input) {
     return false;
 }
 
+Action ReaderApp::Impl::queued_page_turn(const AppInput& input) const {
+    if (view != View::Reading || !turned || content_loading || image_viewing || display.busy())
+        return Action::None;
+    const auto resolve_action = [](const std::string& name) -> Action {
+        if (name == "next") return Action::NextPage;
+        if (name == "prev") return Action::PreviousPage;
+        return Action::None;
+    };
+    if (input.touch) {
+        if (input.long_press || input.y >= reading_touch_bottom()) return Action::None;
+        const int col = std::clamp(input.x * 3 / 684, 0, 2);
+        const int row = std::clamp(input.y * 3 / std::max(1, footer_top), 0, 2);
+        const auto zone = static_cast<std::size_t>(row * 3 + col);
+        return resolve_action(settings.touch_zones[zone]);
+    }
+    if (input.event.input == Input::K1) return resolve_action(settings.key_k1);
+    if (input.event.input == Input::K2) return resolve_action(settings.key_k2);
+    if (input.event.input == Input::K3) return resolve_action(settings.key_k3);
+    const auto action = map_input(context(), input.event.input);
+    return action == Action::PreviousPage || action == Action::NextPage ? action : Action::None;
+}
+
 void ReaderApp::Impl::input(const AppInput &input) {
     if (slider_contact_input(input)) return;
     const bool accepted = router.accept(input.event);
@@ -1885,12 +1907,8 @@ void ReaderApp::Impl::input(const AppInput &input) {
     const bool queued_jump_key = input.queued && input.touch && view == View::Contents &&
         contents_jump_open && contents_jump_accepts_queued_keys;
     if (input.queued && !queued_jump_key) {
-        const bool turn_touch = input.touch && input.y < reading_touch_bottom() && !is_menu_zone(input.x, input.y);
-        const auto action = input.touch ? Action::None : map_input(context(), input.event.input);
-        const bool turn_key = action == Action::PreviousPage || action == Action::NextPage;
-        if (view != View::Reading || !turned || (!turn_touch && !turn_key))
-            return;
-        turn(turn_touch ? true : action == Action::NextPage, turn_origin());
+        const auto page_turn = queued_page_turn(input);
+        if (page_turn != Action::None) turn(page_turn == Action::NextPage, turn_origin());
         return;
     }
     turned = false;
