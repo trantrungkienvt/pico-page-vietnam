@@ -235,6 +235,7 @@ ReaderApp::Impl::Origin ReaderApp::Impl::origin_for(View source) const {
     case View::StatusBarSettings:
     case View::InputSettings: case View::SyncSettings: case View::TextEntry: case View::LockScreens:
     case View::About: case View::Update: case View::DownloadFonts: case View::LockScreenPreview:
+    case View::BatterySettings: case View::BatteryHourly:
         return Origin::Settings;
     case View::DictionarySettings:
         return dictionary_settings_from_lookup ? body_origin : Origin::Settings;
