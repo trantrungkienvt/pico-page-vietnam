@@ -182,7 +182,7 @@ public:
     ~FileImport();
     FileImport(const FileImport&) = delete;
     FileImport& operator=(const FileImport&) = delete;
-    /** Appends the next block, at most 2048 bytes; offsets must be contiguous. */
+    /** Appends the next block, at most 65536 bytes; offsets must be contiguous. */
     StoreStatus append(std::uint64_t offset, const void* data, std::size_t size, std::string& error);
     /**
      * Verifies size/CRC, synchronizes, reads back and publishes without replacing any destination.

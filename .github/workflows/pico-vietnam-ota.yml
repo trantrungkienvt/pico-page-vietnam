@@ -71,7 +71,7 @@ jobs:
       - name: Prepare Read Pico BSP & FreeType dependencies
         run: |
           sh tools/setup_bsp.sh
-          python3 tools/setup_fonts.py --freetype-only
+          python3 tools/setup_fonts.py
 
       - name: Build Read Pico firmware
         run: |
@@ -128,13 +128,32 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(python3 -c "import json; print(json.load(open('build/ota-release/manifest.json'))['version'])")
+          IS_PRE=$(python3 -c "import sys; v=sys.argv[1]; print('1' if ('-beta' in v or '-rc' in v) else '0')" "$VERSION")
+          TARGET_MANIFEST="manifest.json"
+          if [ "$IS_PRE" = "1" ]; then TARGET_MANIFEST="manifest-beta.json"; fi
           git clone --branch gh-pages --single-branch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/ota-pages
-          EXISTING_VER=$(python3 -c "import json; print(json.load(open('/tmp/ota-pages/manifest.json')).get('version',''))" 2>/dev/null || true)
+          EXISTING_VER=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('version',''))" "/tmp/ota-pages/${TARGET_MANIFEST}" 2>/dev/null || true)
           if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "$EXISTING_VER" = "$VERSION" ]; then
-            echo "gh-pages already published for version $VERSION, skipping overwrite."
+            echo "gh-pages ${TARGET_MANIFEST} already published for version $VERSION, skipping overwrite."
             exit 0
           fi
-          cp build/ota-release/manifest.json /tmp/ota-pages/manifest.json
+          if [ "$IS_PRE" = "1" ]; then
+            rm -f /tmp/ota-pages/pico-page-vietnam-*-beta.*-read_pico.bin /tmp/ota-pages/pico-page-vietnam-*-rc.*-read_pico.bin
+            python3 - <<'PY'
+          import json
+          with open('build/ota-release/manifest.json', 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          out = {'manifest': data.get('manifest', 2), 'channel': 'beta'}
+          for k, v in data.items():
+              if k not in out:
+                  out[k] = v
+          with open('/tmp/ota-pages/manifest-beta.json', 'w', encoding='utf-8') as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          PY
+          else
+            cp build/ota-release/manifest.json "/tmp/ota-pages/${TARGET_MANIFEST}"
+          fi
           cp build/ota-release/pico-page-vietnam-*-read_pico.bin /tmp/ota-pages/
           cp build/read_pico/bootloader/bootloader.bin /tmp/ota-pages/flash/bootloader.bin
           cp build/read_pico/partition_table/partition-table.bin /tmp/ota-pages/flash/partition-table.bin
@@ -150,7 +169,7 @@ jobs:
             git push origin gh-pages
           fi
 
-      - name: Create GitHub Release (if not already created)
+      - name: Create GitHub Release (and clean old betas)
         if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -159,13 +178,81 @@ jobs:
           VERSION=$(python3 -c "import json; print(json.load(open('build/ota-release/manifest.json'))['version'])")
           MERGED="build/ota-release/pico-page-vietnam-${VERSION}-read_pico-merged.bin"
           cp build/read_pico/pico_page_vietnam_full.bin "$MERGED"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "GitHub Release $TAG already exists, skipping auto-creation."
-          else
-            gh release create "$TAG" \
-              "build/ota-release/pico-page-vietnam-${VERSION}-read_pico.bin" \
-              "$MERGED" \
-              "build/ota-release/manifest.json" \
-              --title "Pico Page VietNam ${VERSION}" \
-              --generate-notes
-          fi
+          export RELEASE_TAG="$TAG" RELEASE_VERSION="$VERSION" RELEASE_MERGED="$MERGED"
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.parse, urllib.request
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          tag = os.environ["RELEASE_TAG"]
+          version = os.environ["RELEASE_VERSION"]
+          is_pre = ("-beta" in version) or ("-rc" in version)
+          base_headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "pico-page-vn-ci",
+          }
+
+          def api(method, url, payload=None, content_type="application/json"):
+              data = None
+              headers = dict(base_headers)
+              if payload is not None:
+                  if isinstance(payload, (dict, list)):
+                      data = json.dumps(payload).encode("utf-8")
+                  else:
+                      data = payload
+                  headers["Content-Type"] = content_type
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  raw = resp.read()
+                  return json.loads(raw.decode("utf-8")) if raw else None
+
+          # 1. Create GitHub Release if not already present
+          release = None
+          try:
+              release = api("GET", f"https://api.github.com/repos/{repo}/releases/tags/{urllib.parse.quote(tag)}")
+              print(f"GitHub Release {tag} already exists, skipping creation.")
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+              release = api(
+                  "POST",
+                  f"https://api.github.com/repos/{repo}/releases",
+                  {
+                      "tag_name": tag,
+                      "name": f"Pico Page VietNam {version}",
+                      "prerelease": is_pre,
+                      "generate_release_notes": True,
+                  },
+              )
+              upload_base = release["upload_url"].split("{", 1)[0]
+              assets = [
+                  (Path(f"build/ota-release/pico-page-vietnam-{version}-read_pico.bin"), "application/octet-stream"),
+                  (Path(os.environ["RELEASE_MERGED"]), "application/octet-stream"),
+                  (Path("build/ota-release/manifest.json"), "application/json"),
+              ]
+              for asset_path, ctype in assets:
+                  url = f"{upload_base}?name={urllib.parse.quote(asset_path.name)}"
+                  api("POST", url, asset_path.read_bytes(), content_type=ctype)
+                  print(f"Uploaded asset {asset_path.name}")
+
+          # 2. Clean up older prereleases and their tags when releasing a beta/rc
+          if is_pre:
+              releases = api("GET", f"https://api.github.com/repos/{repo}/releases?per_page=50") or []
+              for rel in releases:
+                  old_tag = rel.get("tag_name", "")
+                  if old_tag == tag:
+                      continue
+                  if rel.get("prerelease") or "-beta" in old_tag or "-rc" in old_tag:
+                      print(f"Deleting old beta release {old_tag} (id={rel['id']})...")
+                      try:
+                          api("DELETE", f"https://api.github.com/repos/{repo}/releases/{rel['id']}")
+                      except Exception as ex:
+                          print(f"Warning: failed to delete release {old_tag}: {ex}")
+                      try:
+                          api("DELETE", f"https://api.github.com/repos/{repo}/git/refs/tags/{urllib.parse.quote(old_tag)}")
+                          print(f"Deleted old beta tag {old_tag}")
+                      except Exception as ex:
+                          print(f"Warning: failed to delete tag {old_tag}: {ex}")
+          PY
