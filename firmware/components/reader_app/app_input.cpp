@@ -183,6 +183,12 @@ void ReaderApp::Impl::back() {
         status_bar_dropdown = 0;
         draw_status_bar_settings(); overlay(); return;
     }
+    if (view == View::BatteryHourly) {
+        draw_battery(); overlay(); return;
+    }
+    if (view == View::BatterySettings) {
+        draw_power(); overlay(); return;
+    }
     if (view == View::Help || view == View::About || view == View::WifiSettings || view == View::PowerSettings || view == View::StorageSettings || view == View::InputSettings || view == View::LanguageSettings || view == View::ControlsSettings || view == View::StatusBarSettings ||
         view == View::SyncSettings || (view == View::Import && import_from_settings) ||
         (view == View::Refresh && refresh_from_settings)) {
@@ -1143,6 +1149,13 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         draft = edit_snapshot.config.settings;
         draw_power();
         break;
+    case BatteryOpen:
+        draw_battery();
+        break;
+    case BatteryHourlyOpen:
+    case BatteryClearHistory:
+        battery_control(id);
+        return;
     case SleepCover:
     case SleepReading:
     case SleepSimple:
@@ -1772,6 +1785,24 @@ void ReaderApp::Impl::input(const AppInput &input) {
             }
             draw_library();
             overlay();
+        }
+        return;
+    }
+    if (view == View::BatterySettings || view == View::BatteryHourly) {
+        if (input.queued) return;
+        if (!input.touch) {
+            if (input.event.input == Input::K2) force_refresh();
+            else if (view == View::BatteryHourly && (input.event.input == Input::K1 || input.event.input == Input::Previous))
+                battery_hourly_control(UsageDayPrev);
+            else if (view == View::BatteryHourly && (input.event.input == Input::K3 || input.event.input == Input::Next))
+                battery_hourly_control(UsageDayNext);
+        } else for (const auto& hit : hits) {
+            if (hit.contains(input.x, input.y)) {
+                if (hit.id == Back) { back(); break; }
+                if (view == View::BatterySettings) battery_control(hit.id);
+                else battery_hourly_control(hit.id);
+                break;
+            }
         }
         return;
     }

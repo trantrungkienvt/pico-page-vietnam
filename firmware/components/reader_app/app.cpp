@@ -187,11 +187,12 @@ bool ReaderApp::open_book(const std::string &path) {
     impl_->release_counting();
     return !impl_->usb_prepared && impl_->open(path);
 }
-void ReaderApp::set_battery(std::optional<int> percent, bool charging, bool allow_refresh) {
+void ReaderApp::set_battery(std::optional<int> percent, bool charging, bool allow_refresh, int millivolts) {
     const auto prev_percent = impl_->battery_percent;
     const bool prev_charging = impl_->battery_charging;
     impl_->battery_percent = percent && *percent >= 0 && *percent <= 100 ? percent : std::nullopt;
     impl_->battery_charging = charging;
+    impl_->battery_millivolts = millivolts > 0 ? millivolts : 0;
     if (allow_refresh && !impl_->display.busy() && !impl_->content_loading && !impl_->image_viewing &&
         !impl_->sleep_wait_footer && !impl_->sleep_wait_restore_pending && !impl_->sleep_destination_captured) {
         if (impl_->view == View::Library &&
@@ -782,6 +783,7 @@ bool ReaderApp::prepare_power(PowerRequest request) {
         request.action != impl_->power_selected || impl_->display.busy() || impl_->active_network ||
         impl_->usb_prepared || (request.without_save && !impl_->power_save_failed)) return false;
     bool saved = !request.without_save && impl_->persist();
+    impl_->flush_battery_and_usage(true);
     std::string unsaved = saved || request.without_save ? "" : impl_->session.needs_save() ? impl_->tr("阅读位置") : impl_->tr("书签");
     std::string detail;
     const bool reading = impl_->has_book() && impl_->session.visible_record() && impl_->card_available;
@@ -885,6 +887,7 @@ void ReaderApp::cancel_sleep() {
 bool ReaderApp::prepare_sleep() {
     if (impl_->power_menu_wait) return false;
     impl_->pause_statistics();
+    impl_->flush_battery_and_usage(true);
     if (impl_->foreground_job && ContentJob::dictionary_kind(impl_->foreground_job->request.kind) &&
         impl_->foreground_job->started() && !impl_->foreground_job->done()) {
         impl_->foreground_job->cancel(); return false;
@@ -1134,6 +1137,7 @@ void ReaderApp::poll_background(bool cancel) {
     impl_->poll_covers(cancel);
     impl_->poll_save();
     impl_->poll_bookmark();
+    if (!cancel) impl_->poll_battery();
     if (!cancel) impl_->reclaim_caches();
     if (impl_->save_error_pending && impl_->view != View::PowerMenu && !impl_->display.busy() && !impl_->content_loading) {
         impl_->save_error_pending = false; impl_->error(impl_->message);

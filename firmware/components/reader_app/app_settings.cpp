@@ -541,7 +541,8 @@ void ReaderApp::Impl::draw_settings() {
          {"order", values.library_folders == "first" ? tr("置顶") : tr("跟随最近")}}));
     const auto sleep = values.sleep_screen == "reading" ? std::string(tr("休眠保留正文")) : values.sleep_screen == "cover"
         ? std::string(tr("休眠显示封面")) : trf("休眠显示{screen}", {{"screen", sleep_name(values)}});
-    row(PowerSettings, tr("电源与休眠"), sleep + " · " +
+    const std::string bat_prefix = battery_percent ? (std::to_string(*battery_percent) + "% · ") : std::string{};
+    row(PowerSettings, tr("电源与休眠"), bat_prefix + sleep + " · " +
         (values.auto_sleep_minutes ? trf("{minutes} 分钟后休眠", {{"minutes", std::to_string(values.auto_sleep_minutes)}}) : tr("不自动休眠")));
     row(StorageSettings, tr("存储"), measured ? trf("可用 {size}", {{"size", file_size(card_free)}}) : tr("可用空间未知"));
     const auto minor = [&](int id, const std::string& title, const std::string& value, bool bold, int top) {

@@ -297,6 +297,26 @@ void ReaderApp::Impl::draw_power(const std::string& preview_notice) {
 
     note(preview_notice.empty() ? tr("按电源键唤醒；保存失败时不进入休眠。") : preview_notice,
          box_y + 202);
+
+    // Battery & Usage entry row
+    {
+        constexpr int by = 874, bh = 72;
+        outline(24, by, 636, bh, 2, 1);
+        const int bmid = by + bh / 2;
+        text(ui_bold, en ? "Battery & Usage" : "电池与用量", 44, top_for_middle(ui_bold, 23, bmid), 23, 280, 1, false);
+        std::string bval = battery_percent ? (std::to_string(*battery_percent) + "%") : std::string("--%");
+        if (battery_charging) bval += " (Charging)";
+        if (battery_millivolts > 0) {
+            char vbuf[16];
+            std::snprintf(vbuf, sizeof(vbuf), " · %.2f V", static_cast<double>(battery_millivolts) / 1000.0);
+            bval += vbuf;
+        }
+        bval += " ›";
+        const int vw = std::min(300, text_width(ui, bval, 21) + 4);
+        text(ui, bval, 642 - vw, top_for_middle(ui, 21, bmid), 21, vw, 3, false);
+        hits.push_back({24, by, 636, bh, BatteryOpen});
+    }
+
     button(PowerMenu, tr("关机 / 重启"), 24, 964, 636, 82, false, 24, false);
     button(Back, tr("取消"), 24, 1072, 310, 82, false, 24, false);
     button(PowerSave, tr("保存设置"), 350, 1072, 310, 82, true, 24, true);

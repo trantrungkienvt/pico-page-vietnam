@@ -8,6 +8,8 @@
 #include "help_content.h"
 #include "font_error_message.h"
 #include "reading_footer.h"
+#include "battery_history.h"
+#include "usage_history.h"
 #include "pico_page/stage_timer.h"
 #include "pico_page/host_work_probe.h"
 #include "pico_page/app.h"
@@ -225,7 +227,9 @@ enum Control {
     DownloadFontsPrevPage, DownloadFontsNextPage,
     DownloadFontsGetBase = 60100, DownloadFontsFallbackBase = 60200, DownloadFontsDeleteBase = 60300,
     LibraryJump = 60450, LibraryJumpClose, LibraryJumpPageBase = 60500,
-    StatusBarDropdownClose = 62000, StatusBarDropdownOptionBase = 62010
+    StatusBarDropdownClose = 62000, StatusBarDropdownOptionBase = 62010,
+    BatteryOpen = 62100, BatteryHourlyOpen, BatteryClearHistory, UsageDayPrev, UsageDayNext,
+    UsageHourBase = 62120
 };
 static_assert(ContentsBookmarks < EntryBase);
 struct PageEffectChoice {
@@ -990,6 +994,15 @@ struct ReaderApp::Impl final : DisplayBackend {
     std::optional<std::uint64_t> detail_statistics_ms;
     bool detail_statistics_due = false, detail_statistics_redraw = false;
     std::optional<int> battery_percent;
+    int battery_millivolts = 0;
+    bool battery_loaded = false, battery_dirty = false;
+    std::int64_t battery_saved_at = 0;
+    std::vector<battery_history::Sample> battery_samples;
+    bool usage_loaded = false, usage_dirty = false;
+    std::int64_t usage_saved_at = 0;
+    std::vector<usage_history::Day> usage_days;
+    usage_history::Tracker usage_tracker;
+    int usage_day_back = 0, usage_hour = -1;
     std::uint64_t ui_sequence = 0;
     bool book_scope = true, card_available = true, font_fallback = false, builtin_body = false, weight_unavailable = false,
          reset_overrides = false;
@@ -3757,6 +3770,14 @@ struct ReaderApp::Impl final : DisplayBackend {
     }
     void prepare_custom_sleep(bool sleeping);
     void draw_power(const std::string& preview_notice = {});
+    void load_battery_caches();
+    void poll_battery();
+    void flush_battery_and_usage(bool record_now);
+    void draw_standing_battery(int x, int y, int width, int height, int percent, std::uint8_t ink);
+    void draw_battery();
+    void battery_control(int id);
+    void draw_battery_hourly();
+    void battery_hourly_control(int id);
     static std::string server_name(const sync::Config &account) {
         const auto scheme = account.endpoint.find("://");
         return scheme == std::string::npos ? account.endpoint : account.endpoint.substr(scheme + 3);
