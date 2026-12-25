@@ -12,5 +12,6 @@
     "progress": 2,
     "config": 1
   },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+  "notes": "Quản lý pin (biểu đồ 7 ngày, điện áp V, ước tính 48h, dùng máy theo giờ, tối ưu ghi SD); Wi-Fi Transfer mới (IP trực tiếp, quản lý SD, crop Lock Screen 684×1216); Balanced 32 pha + ink=0 + Khử răng cưa On/Off; K1/K2/K3 None.",
+  "notes_vi": "• Quản lý pin (Battery & Usage): Điện áp V, biểu đồ 7 ngày, ước tính thời gian còn lại (cửa sổ 48h + %/ngày), thống kê dùng máy & hao pin theo giờ (Hourly Usage), gom mẫu RAM ghi SD mỗi 30 phút & trước khi ngủ/tắt.\n• Wi-Fi Transfer mới: Truy cập IP trực tiếp (192.168.x.x), Web 3 tab (Quick Upload, SD Files, crop Lock Screen 684×1216) và nâng giới hạn block FileImport lên 64 KB.\n• Balanced & chống bóng mờ: Balanced 32 pha (~355 ms), chữ đen sâu (ink=0), +33% lực xóa trắng GL16 và xếp hàng lật trang.\n• Khử răng cưa & phím cảm ứng: Công tắc Anti-aliasing On / Off (tự xả sạch màn hình khi đổi) và tùy chọn None cho K1 / K2 / K3.\n• EPUB, Hiệu năng & OTA: Sửa drop-cap (:first-letter), Live Preview tràn viền, Embedded fonts, USB DMA 8 KB, đệm ảnh 1 MB PSRAM và chọn kênh Stable / Beta."
 }
