@@ -3,15 +3,14 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.10",
+  "version": "2.1.0-beta.11",
   "published_at": "2026-12-25",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.10-read_pico.bin",
-  "size": 3355840,
-  "sha256": "6a6af8307ededfbe71f7038cfc3bb361214b107d6a264ba4b399f348f5855c7f",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.11-read_pico.bin",
+  "size": 3523312,
+  "sha256": "d9bf4ed0559f3cb49a5798caea1fd87bdabcd12de54b9c3bd383c24815abdf81",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "Wi-Fi Transfer mới (IP trực tiếp, quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB); Balanced 32 pha (~355 ms) + ink=0 + xếp hàng lật trang; Khử răng cưa On/Off; K1/K2/K3 None; sửa drop-cap EPUB.",
-  "notes_vi": "• Wi-Fi Transfer mới: Truy cập IP trực tiếp (192.168.x.x), Web 3 tab (Quick Upload, SD Files, crop Lock Screen 684×1216) và nâng giới hạn block FileImport lên 64 KB.\n• Balanced & chống bóng mờ: Balanced 32 pha (~355 ms), chữ đen sâu (ink=0), +33% lực xóa trắng GL16 và xếp hàng lật trang.\n• Khử răng cưa (Anti-aliasing): Công tắc On / Off (tắt để lật nhanh gấp ~2 lần, trang ảnh vẫn giữ 16 mức xám) và tự xả sạch màn hình khi đổi.\n• Tắt phím cảm ứng: Thêm tùy chọn None cho cả 3 phím K1 / K2 / K3 trong Controls & Touch.\n• EPUB, Hiệu năng & OTA: Sửa drop-cap (:first-letter), Live Preview tràn viền, Embedded fonts, USB DMA 8 KB, đệm ảnh 1 MB PSRAM và chọn kênh Stable / Beta."
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
