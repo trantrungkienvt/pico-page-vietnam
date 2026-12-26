@@ -94,7 +94,7 @@ enum Control {
     Gap,
     Indent,
     Defaults,
-    FullscreenToggle, EmbeddedFontsToggle,
+    FullscreenToggle, EmbeddedFontsToggle, ReadingLineOff, ReadingLineDash, ReadingLineDot, ReadingLineSpanToggle,
     AlignmentToggle,
     OriginalWeightLess,
     OriginalWeightMore,
@@ -198,6 +198,7 @@ enum Control {
     WifiSavedBase = 50100, WifiModeBase = 50200, WifiNearbyBase = 50300,
     SleepCustom = 51000, SleepRotation, SleepChoose, SleepRefresh, SleepOverlay, SleepPreview,
     SleepCollage, SleepCollageRecent, SleepCollageRandom, SleepCollageTitle, SleepCollagePreview,
+    SleepCollageStyleGrid, SleepCollageStyleStack, SleepCollageStyleFilm,
     LockScreenBase = 52000,
     UpdateOpen = 53000, UpdateCheck, UpdateNotes, UpdateStart, UpdateConfirm, UpdateCancel,
     UpdateRetry, UpdateLater, UpdateRestart, UpdateDismiss, UpdateChannelStable, UpdateChannelBeta,
@@ -432,7 +433,8 @@ struct ReaderApp::Impl final : DisplayBackend {
                a.font_px == b.font_px && a.line_height == b.line_height &&
                a.indent_chars == b.indent_chars && a.paragraph_gap == b.paragraph_gap && a.justify == b.justify &&
                a.original_weight_adjustment == b.original_weight_adjustment &&
-               a.original_epub == b.original_epub && a.embedded_fonts == b.embedded_fonts && a.txt_reflow == b.txt_reflow &&
+               a.original_epub == b.original_epub && a.embedded_fonts == b.embedded_fonts &&
+               a.reading_line == b.reading_line && a.reading_line_full == b.reading_line_full && a.txt_reflow == b.txt_reflow &&
                a.bleed_to_screen_top == b.bleed_to_screen_top;
     }
     static bool body_cache_room() {
@@ -1725,7 +1727,8 @@ struct ReaderApp::Impl final : DisplayBackend {
                     int line_height_override = 0);
     bool typography_changed() const {
         const auto &applied = edit_snapshot.config.settings;
-        return reset_overrides || draft.original_epub != applied.original_epub || draft.embedded_fonts != applied.embedded_fonts || draft.txt_reflow != applied.txt_reflow ||
+        return reset_overrides || draft.original_epub != applied.original_epub || draft.embedded_fonts != applied.embedded_fonts ||
+            draft.reading_line != applied.reading_line || draft.reading_line_full != applied.reading_line_full || draft.txt_reflow != applied.txt_reflow ||
             draft.original_weight_adjustment != applied.original_weight_adjustment || draft.justify != applied.justify ||
             draft.fullscreen_reading != applied.fullscreen_reading || draft.font != applied.font || draft.font_weight != applied.font_weight || draft.font_size_px != applied.font_size_px ||
             draft.line_height != applied.line_height || draft.margin_x_px != applied.margin_x_px ||
@@ -1999,6 +2002,8 @@ struct ReaderApp::Impl final : DisplayBackend {
         spec.font_px = cfg.font_size_px;
         spec.original_epub = cfg.original_epub && !txt_name(book_path);
         spec.embedded_fonts = spec.original_epub && cfg.embedded_fonts;
+        spec.reading_line = cfg.reading_line == "dash" ? 1 : (cfg.reading_line == "dot" ? 2 : 0);
+        spec.reading_line_full = cfg.reading_line_full;
         spec.original_weight_adjustment = spec.original_epub ? cfg.original_weight_adjustment : 0;
         spec.justify = !spec.original_epub && cfg.justify;
         spec.limit_english_justification = spec.justify;
@@ -2583,6 +2588,7 @@ struct ReaderApp::Impl final : DisplayBackend {
         outline(box.x, box.y + 12, box.width, box.height - 24, 2);
         center(tr("图片无法显示"), box.x + 8, box.y + box.height / 2 - 14, box.width - 16, 28);
     }
+    void draw_reading_lines(graphics::Canvas& target, const graphics::Page& planned, const graphics::LayoutSpec& spec) const;
     bool draw_page_content(const graphics::Page& planned, const graphics::LayoutSpec& spec, bool progressive = false,
                            const graphics::AuthorFonts* fonts = nullptr);
     bool body_reusable(std::size_t start, const graphics::LayoutSpec& spec) const {
@@ -3946,7 +3952,7 @@ struct ReaderApp::Impl final : DisplayBackend {
         graphics::render_page(canvas, body, title_page);
     }
     std::uint32_t collage_random_seed = 0;
-    void draw_collage_sleep(const std::string &mode, const std::string &title);
+    void draw_collage_sleep(const std::string &mode, const std::string &title, const std::string &style);
     void draw_sleep(const std::string &sync_state);
     void entry_row(int id, const std::string &title, const std::string &subtitle, const std::string &value,
                    int y, int height) {

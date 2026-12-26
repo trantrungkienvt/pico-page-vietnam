@@ -79,7 +79,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     }
     if (!(book ? allowed_fields(table, {"schema_version", "reader", "display"}, "", diagnostic)
                : allowed_fields(table, {"schema_version", "reader", "display", "library", "power", "frontlight", "controls", "status_bar", "network", "dictionary", "onboarding", "system", "statistics"}, "", diagnostic)) ||
-        !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "embedded_fonts", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
+        !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "embedded_fonts", "reading_line", "reading_line_full", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
         !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode", "anti_aliasing"}, "display", diagnostic) ||
         !allowed_fields(toml_get(table, "library"), {"roots", "view", "sort", "folders"}, "library", diagnostic) ||
         !allowed_fields(toml_get(table, "dictionary"), {"enabled"}, "dictionary", diagnostic) ||
@@ -87,7 +87,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         !allowed_fields(toml_get(table, "onboarding"), {"done", "in_progress"}, "onboarding", diagnostic) ||
         !allowed_fields(toml_get(table, "statistics"), {"enabled", "minimum_seconds", "maximum_seconds", "language"}, "statistics", diagnostic) ||
         !allowed_fields(toml_get(table, "network"), {"wifi_enabled"}, "network", diagnostic) ||
-        !allowed_fields(toml_get(table, "power"), {"auto_sleep_minutes", "auto_power_off_minutes", "sleep_screen", "sleep_image", "sleep_overlay", "collage_mode", "collage_title"}, "power", diagnostic) ||
+        !allowed_fields(toml_get(table, "power"), {"auto_sleep_minutes", "auto_power_off_minutes", "sleep_screen", "sleep_image", "sleep_overlay", "collage_mode", "collage_style", "collage_title"}, "power", diagnostic) ||
      !allowed_fields(toml_get(table, "frontlight"), {"enabled", "brightness", "warmth"}, "frontlight", diagnostic) ||
      !allowed_fields(toml_get(table, "controls"), {"key_k1", "key_k2", "key_k3", "touch_zones"}, "controls", diagnostic) ||
      !allowed_fields(toml_get(table, "status_bar"), {"header_mode", "header_clock", "footer_position", "footer_battery", "progress_bar", "progress_bar_thickness"}, "status_bar", diagnostic)) return false;
@@ -155,6 +155,20 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         diagnostic.detail = "expected a boolean";
         if (value.type != TOML_BOOLEAN) return false;
         settings.embedded_fonts = value.u.boolean;
+    }
+    value = toml_seek(table, "reader.reading_line");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "reader.reading_line";
+        diagnostic.detail = "expected off, dash or dot";
+        if (!string_value(value, settings.reading_line) ||
+            (settings.reading_line != "off" && settings.reading_line != "dash" && settings.reading_line != "dot")) return false;
+    }
+    value = toml_seek(table, "reader.reading_line_full");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "reader.reading_line_full";
+        diagnostic.detail = "expected a boolean";
+        if (value.type != TOML_BOOLEAN) return false;
+        settings.reading_line_full = value.u.boolean;
     }
     value = toml_seek(table, "reader.txt_reflow");
     if (value.type != TOML_UNKNOWN) {
@@ -294,6 +308,13 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         diagnostic.detail = "expected recent or random";
         if (!string_value(value, settings.collage_mode) ||
             (settings.collage_mode != "recent" && settings.collage_mode != "random")) return false;
+    }
+    value = toml_seek(table, "power.collage_style");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "power.collage_style";
+        diagnostic.detail = "expected grid, stack or film";
+        if (!string_value(value, settings.collage_style) ||
+            (settings.collage_style != "grid" && settings.collage_style != "stack" && settings.collage_style != "film")) return false;
     }
     value = toml_seek(table, "power.collage_title");
     if (value.type != TOML_UNKNOWN) {
@@ -570,6 +591,8 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
             {"display.fast_full_refresh_pages", std::to_string(values.fast_full_refresh_pages)}};
     fields.emplace_back("reader.original_epub", values.original_epub ? "true" : "false");
     fields.emplace_back("reader.embedded_fonts", values.embedded_fonts ? "true" : "false");
+    fields.emplace_back("reader.reading_line", quoted(values.reading_line));
+    fields.emplace_back("reader.reading_line_full", values.reading_line_full ? "true" : "false");
     if (!global) fields.emplace_back("reader.txt_reflow", values.txt_reflow ? "true" : "false");
     if (global) {
         std::string enabled = "[";
@@ -602,6 +625,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("power.sleep_image", quoted(values.sleep_image));
         fields.emplace_back("power.sleep_overlay", values.sleep_overlay ? "true" : "false");
         fields.emplace_back("power.collage_mode", quoted(values.collage_mode));
+        fields.emplace_back("power.collage_style", quoted(values.collage_style));
         fields.emplace_back("power.collage_title", quoted(values.collage_title));
         fields.emplace_back("frontlight.enabled", values.frontlight_enabled ? "true" : "false");
         fields.emplace_back("frontlight.brightness", std::to_string(values.frontlight_brightness));
@@ -816,7 +840,7 @@ StoreStatus save_settings(const std::string& root, const SettingsSnapshot& snaps
                        values.onboarding_done != effective.onboarding_done ||
                        values.onboarding_in_progress != effective.onboarding_in_progress ||
                        values.auto_sleep_minutes != effective.auto_sleep_minutes || values.auto_power_off_minutes != effective.auto_power_off_minutes || values.sleep_screen != effective.sleep_screen || values.sleep_image != effective.sleep_image ||
-                       values.sleep_overlay != effective.sleep_overlay || values.collage_mode != effective.collage_mode || values.collage_title != effective.collage_title))) {
+                       values.sleep_overlay != effective.sleep_overlay || values.collage_mode != effective.collage_mode || values.collage_style != effective.collage_style || values.collage_title != effective.collage_title))) {
         error = "library.roots is read-only; library.view, library.sort, library.folders, power, network, statistics and dictionary fields are global only";
         return StoreStatus::Invalid;
     }

@@ -617,11 +617,14 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
     if (id == UpdateOpen) { update_open(); return; }
     if (id == SleepCustom) { draft.sleep_screen = "custom"; draw_power(); overlay(); return; }
     if (id == SleepCollage) { draft.sleep_screen = "collage"; draw_power(); overlay(); return; }
+    if (id == SleepCollageStyleGrid) { draft.collage_style = "grid"; draw_power(); overlay(); return; }
+    if (id == SleepCollageStyleStack) { draft.collage_style = "stack"; draw_power(); overlay(); return; }
+    if (id == SleepCollageStyleFilm) { draft.collage_style = "film"; draw_power(); overlay(); return; }
     if (id == SleepCollageRecent) { draft.collage_mode = "recent"; draw_power(); overlay(); return; }
     if (id == SleepCollageRandom) { draft.collage_mode = "random"; draw_power(); overlay(); return; }
     if (id == SleepCollageTitle) { open_entry(TextEntry::Field::CollageTitle, draft.collage_title); return; }
     if (id == SleepCollagePreview) {
-        draw_collage_sleep(draft.collage_mode, draft.collage_title);
+        draw_collage_sleep(draft.collage_mode, draft.collage_title, draft.collage_style);
         view = View::LockScreenPreview;
         hits.clear();
         hits.push_back({0, 0, 684, 1216, Back});
@@ -1532,6 +1535,18 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         break;
     case EmbeddedFontsToggle:
         draft.embedded_fonts = !draft.embedded_fonts;
+        reset_overrides = false;
+        draw_typography();
+        break;
+    case ReadingLineOff:
+    case ReadingLineDash:
+    case ReadingLineDot:
+        draft.reading_line = id == ReadingLineDash ? "dash" : (id == ReadingLineDot ? "dot" : "off");
+        reset_overrides = false;
+        draw_typography();
+        break;
+    case ReadingLineSpanToggle:
+        draft.reading_line_full = !draft.reading_line_full;
         reset_overrides = false;
         draw_typography();
         break;
