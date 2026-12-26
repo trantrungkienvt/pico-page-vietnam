@@ -12,5 +12,6 @@
     "progress": 2,
     "config": 1
   },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+  "notes": "Reading Line (Off/Dash/Dot + Text/Full, né drop-cap); màn khóa Stack v2 & 35mm Film; nâng chất lượng ảnh EPUB; Quản lý pin 7 ngày & Hourly Usage; Wi-Fi Transfer 3 tab; Balanced 32 pha + Anti-aliasing On/Off.",
+  "notes_vi": "• Reading Line & Typography: Đường kẻ đọc sách Off / Dash / Dot + Text / Full, căn sát chân chữ, né drop-cap (kể cả ngoặc mở), hỗ trợ prefetch & tối đa Live Preview.\n• Màn hình khóa mới: Thêm 2 layout Stack v2 (kèm tên sách, tác giả, chương & tiến độ) và 35mm Film (6 khung nền đen) trong Bookshelf collage.\n• Chất lượng ảnh EPUB: Nâng cấp giải mã & hiển thị ảnh minh họa EPUB sắc nét hơn trên E-Ink 16 mức xám.\n• Quản lý pin & Wi-Fi Transfer: Battery & Usage (biểu đồ 7 ngày, điện áp V, ước tính 48h, Hourly Usage) và Wi-Fi Transfer IP trực tiếp 3 tab (crop 684×1216, FileImport 64 KB).\n• E-Ink & Phím cảm ứng: Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off và tùy chọn None cho K1 / K2 / K3."
 }
