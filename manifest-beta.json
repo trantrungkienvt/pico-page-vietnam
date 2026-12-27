@@ -12,5 +12,6 @@
     "progress": 2,
     "config": 1
   },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+  "notes": "UI Font Scale (1.0×/1.1×/1.2×/1.3×) trong Library & UI; đưa Battery ra ngoài Settings; thêm /sdcard/PicoPage/sleep_diag.log theo dõi pin; sửa lưu collage_style.",
+  "notes_vi": "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×): Phóng to chữ menu, thư viện & status bar trong Settings → Library & UI (không ảnh hưởng cỡ chữ đọc sách).\n• Battery ngoài Settings: Đưa mục Battery (% · V) ra màn hình Settings giống Meta Page, có lối tắt Power & Sleep và Hourly Usage.\n• Theo dõi pin sleep_diag.log: Ghi log BOOT / SLEEP_ENTER / AUTO_POWER_OFF / SLEEP_WAKE / POWER_OFF vào /sdcard/PicoPage/sleep_diag.log.\n• Sửa lỗi: Lưu đúng collage_style (Grid / Stack / 35mm) trong Power & Sleep."
 }
