@@ -1,17 +1,17 @@
 {
   "manifest": 2,
-  "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.1.0-beta.12",
-  "published_at": "2026-12-26",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-beta.12-read_pico.bin",
+  "version": "2.1.0",
+  "published_at": "2026-12-27",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-read_pico.bin",
   "size": 3547088,
-  "sha256": "b3e3381558addb74093c92e66b66d574930ce049e191cd3d1e8c9207696af8c5",
+  "sha256": "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "Reading Line (Off/Dash/Dot + Text/Full, né drop-cap); màn khóa Stack v2 & 35mm Film; nâng chất lượng ảnh EPUB; Quản lý pin 7 ngày & Hourly Usage; Wi-Fi Transfer 3 tab; Balanced 32 pha + Anti-aliasing On/Off.",
-  "notes_vi": "• Reading Line & Typography: Đường kẻ đọc sách Off / Dash / Dot + Text / Full, căn sát chân chữ, né drop-cap (kể cả ngoặc mở), hỗ trợ prefetch & tối đa Live Preview.\n• Màn hình khóa mới: Thêm 2 layout Stack v2 (kèm tên sách, tác giả, chương & tiến độ) và 35mm Film (6 khung nền đen) trong Bookshelf collage.\n• Chất lượng ảnh EPUB: Nâng cấp giải mã & hiển thị ảnh minh họa EPUB sắc nét hơn trên E-Ink 16 mức xám.\n• Quản lý pin & Wi-Fi Transfer: Battery & Usage (biểu đồ 7 ngày, điện áp V, ước tính 48h, Hourly Usage) và Wi-Fi Transfer IP trực tiếp 3 tab (crop 684×1216, FileImport 64 KB).\n• E-Ink & Phím cảm ứng: Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off và tùy chọn None cho K1 / K2 / K3."
+  "notes": "• Reading Line (Off/Dash/Dot, Text/Full) & maximized Typography Live Preview.\n• New Bookshelf lockscreens: Stack v2 (with chapter & progress) and 35mm Film.\n• Battery & Usage manager: 7-day chart, voltage, 48h estimate & Hourly Usage.\n• Direct-IP 3-tab Wi-Fi Transfer (SD manager, 684×1216 Lock Screen cropper, 64 KB FileImport).\n• 32-phase Balanced GL16 (ink=0, +33% anti-ghosting, queued turns), Anti-aliasing On/Off & sharper EPUB images.\n• K1/K2/K3 None option, Embedded fonts toggle, 8 KB USB DMA & 1 MB PSRAM image cache.",
+  "notes_vi": "• Reading Line (Off/Dash/Dot, Text/Full) & mở rộng tối đa Live Preview.\n• Màn hình khóa mới: Stack v2 (kèm chương & tiến độ) và 35mm Film.\n• Quản lý pin (Battery & Usage): biểu đồ 7 ngày, điện áp V, ước tính 48h & Hourly Usage.\n• Wi-Fi Transfer IP trực tiếp 3 tab (quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB).\n• Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off & ảnh EPUB sắc nét hơn.\n• Tùy chọn None cho K1/K2/K3, Embedded fonts, USB DMA 8 KB & đệm ảnh 1 MB PSRAM.",
+  "channel": "beta"
 }

@@ -1,8 +1,17 @@
 {
   "board": "read_pico",
   "layout": "ota7",
-  "latest": "2.0.1",
+  "latest": "2.1.0",
   "releases": [
+    {
+      "version": "2.1.0",
+      "published_at": "2026-12-27",
+      "file": "pico-page-vietnam-2.1.0-read_pico.bin",
+      "size": 3547088,
+      "sha256": "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
+      "notes": "• Reading Line (Off/Dash/Dot, Text/Full) & maximized Typography Live Preview.\n• New Bookshelf lockscreens: Stack v2 (with chapter & progress) and 35mm Film.\n• Battery & Usage manager: 7-day chart, voltage, 48h estimate & Hourly Usage.\n• Direct-IP 3-tab Wi-Fi Transfer (SD manager, 684×1216 Lock Screen cropper, 64 KB FileImport).\n• 32-phase Balanced GL16 (ink=0, +33% anti-ghosting, queued turns), Anti-aliasing On/Off & sharper EPUB images.\n• K1/K2/K3 None option, Embedded fonts toggle, 8 KB USB DMA & 1 MB PSRAM image cache.",
+      "notes_vi": "• Reading Line (Off/Dash/Dot, Text/Full) & mở rộng tối đa Live Preview.\n• Màn hình khóa mới: Stack v2 (kèm chương & tiến độ) và 35mm Film.\n• Quản lý pin (Battery & Usage): biểu đồ 7 ngày, điện áp V, ước tính 48h & Hourly Usage.\n• Wi-Fi Transfer IP trực tiếp 3 tab (quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB).\n• Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off & ảnh EPUB sắc nét hơn.\n• Tùy chọn None cho K1/K2/K3, Embedded fonts, USB DMA 8 KB & đệm ảnh 1 MB PSRAM."
+    },
     {
       "version": "2.0.1",
       "published_at": "2026-12-21",
