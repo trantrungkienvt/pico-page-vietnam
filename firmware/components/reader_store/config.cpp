@@ -80,7 +80,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     if (!(book ? allowed_fields(table, {"schema_version", "reader", "display"}, "", diagnostic)
                : allowed_fields(table, {"schema_version", "reader", "display", "library", "power", "frontlight", "controls", "status_bar", "network", "dictionary", "onboarding", "system", "statistics"}, "", diagnostic)) ||
         !allowed_fields(toml_get(table, "reader"), {"font", "font_weight", "original_weight_adjustment", "font_size_px", "line_height", "margin_x_px", "paragraph_gap_lines", "indent_chars", "justify", "fullscreen_reading", "original_epub", "embedded_fonts", "reading_line", "reading_line_full", "txt_reflow", "fallback_fonts"}, "reader", diagnostic) ||
-        !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode", "anti_aliasing"}, "display", diagnostic) ||
+        !allowed_fields(toml_get(table, "display"), {"refresh_preset", "balanced_full_refresh_pages", "fast_full_refresh_pages", "dark_mode", "anti_aliasing", "ui_scale"}, "display", diagnostic) ||
         !allowed_fields(toml_get(table, "library"), {"roots", "view", "sort", "folders"}, "library", diagnostic) ||
         !allowed_fields(toml_get(table, "dictionary"), {"enabled"}, "dictionary", diagnostic) ||
         !allowed_fields(toml_get(table, "system"), {"language", "update_channel"}, "system", diagnostic) ||
@@ -239,6 +239,15 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
                 (legacy_aa != "off" && legacy_aa != "medium" && legacy_aa != "high")) return false;
             settings.anti_aliasing = (legacy_aa != "off");
         }
+    }
+    value = toml_seek(table, "display.ui_scale");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "display.ui_scale";
+        diagnostic.detail = "expected 100, 110, 120 or 130";
+        if (value.type != TOML_INT64) return false;
+        const int sc = static_cast<int>(value.u.int64);
+        if (sc != 100 && sc != 110 && sc != 120 && sc != 130) return false;
+        settings.ui_scale = sc;
     }
     value = toml_seek(table, "onboarding.in_progress");
     if (value.type != TOML_UNKNOWN) {
@@ -632,6 +641,7 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("frontlight.warmth", std::to_string(values.frontlight_warmth));
         fields.emplace_back("display.dark_mode", values.dark_mode ? "true" : "false");
         fields.emplace_back("display.anti_aliasing", values.anti_aliasing ? "true" : "false");
+        fields.emplace_back("display.ui_scale", std::to_string(values.ui_scale));
         fields.emplace_back("controls.key_k1", quoted(values.key_k1));
         fields.emplace_back("controls.key_k2", quoted(values.key_k2));
         fields.emplace_back("controls.key_k3", quoted(values.key_k3));

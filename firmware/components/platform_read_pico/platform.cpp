@@ -24,8 +24,10 @@
 #include <bit>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <limits>
 #include <memory>
+#include <sys/stat.h>
 
 #include "cst836u.h"
 #include "driver/gpio.h"
@@ -36,6 +38,7 @@
 #include "esp_log.h"
 #include "esp_pm.h"
 #include "esp_sleep.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "ff.h"
 #include "freertos/FreeRTOS.h"
@@ -340,6 +343,25 @@ bool await_mount(std::string& error) {
     observe_card();
     error = mount_error;
     return mounted;
+}
+
+void append_sleep_diag_log(const char* event, const char* detail) {
+    if (!mounted) return;
+    mkdir("/sdcard/PicoPage", 0755);
+    const char* path = "/sdcard/PicoPage/sleep_diag.log";
+    struct stat st{};
+    const char* mode = (stat(path, &st) == 0 && st.st_size > 16384) ? "w" : "a";
+    std::FILE* f = std::fopen(path, mode);
+    if (!f) return;
+    std::time_t now_t = std::time(nullptr) + 7 * 3600;
+    struct tm tm_buf{};
+    gmtime_r(&now_t, &tm_buf);
+    char ts[80];
+    std::snprintf(ts, sizeof(ts), "%04d-%02d-%02d %02d:%02d:%02d",
+                  tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
+                  tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec);
+    std::fprintf(f, "[%s] %s %s\n", ts, event, detail ? detail : "");
+    std::fclose(f);
 }
 
 bool pmu_events(bool& short_press, bool& wake_press, std::string& error, bool* long_press = nullptr) {
@@ -651,6 +673,13 @@ bool initialize(std::string& error) {
         observe_card();
     }
     ready = true;
+    {
+        char line[128];
+        std::snprintf(line, sizeof(line), "reset=%d mv=%d soc=%d%% chg=%d",
+                      static_cast<int>(esp_reset_reason()), battery_state.millivolts,
+                      battery_state.percent, battery_state.charging ? 1 : 0);
+        append_sleep_diag_log("BOOT", line);
+    }
     ESP_LOGI(tag, "Read Pico initialized; factory VCOM loaded; card %s", mounted ? "mounted" : "unavailable");
     return true;
 }
@@ -725,6 +754,12 @@ bool power_off(std::string& error) {
     const auto* snapshot = read_pico_pmu_get();
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
         return failure(error, "PMU power-off unavailable", ESP_ERR_NOT_SUPPORTED);
+    {
+        char line[96];
+        std::snprintf(line, sizeof(line), "mv=%d soc=%d%% chg=%d",
+                      battery_state.millivolts, battery_state.percent, battery_state.charging ? 1 : 0);
+        append_sleep_diag_log("POWER_OFF", line);
+    }
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (!suspend_sleep_io_locked(true, error)) {
         xSemaphoreGive(touch_lock);
@@ -993,6 +1028,14 @@ bool sleep(std::string& error, bool& entered_sleep) {
     }
     if (!shutdown_panel(error)) return false;
     sleep_report = {};
+    const std::int64_t sleep_started_us = esp_timer_get_time();
+    {
+        char line[128];
+        std::snprintf(line, sizeof(line), "off_min=%d mv=%d soc=%d%% chg=%d",
+                      auto_power_off_minutes, battery_state.millivolts,
+                      battery_state.percent, battery_state.charging ? 1 : 0);
+        append_sleep_diag_log("SLEEP_ENTER", line);
+    }
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (!suspend_sleep_io_locked(false, error)) {
         xSemaphoreGive(touch_lock);
@@ -1041,6 +1084,13 @@ bool sleep(std::string& error, bool& entered_sleep) {
                             std::string off_err;
                             if (mounted) {
                                 restore_sleep_io_locked(off_err);
+                                {
+                                    char line[128];
+                                    std::snprintf(line, sizeof(line), "after=%dmin mv=%d soc=%d%% chg=%d",
+                                                  auto_power_off_minutes, battery_state.millivolts,
+                                                  battery_state.percent, battery_state.charging ? 1 : 0);
+                                    append_sleep_diag_log("AUTO_POWER_OFF", line);
+                                }
                                 if (read_pico_sd_release() == ESP_OK) mounted = false;
                             }
                             if (suspend_sleep_io_locked(true, off_err)) {
@@ -1095,6 +1145,14 @@ bool sleep(std::string& error, bool& entered_sleep) {
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
     if (result != ESP_OK) failure(error, "Light sleep", result);
     const bool restored = restore_sleep_io_locked(error);
+    if (restored && mounted) {
+        const long long dur_s = (esp_timer_get_time() - sleep_started_us) / 1'000'000LL;
+        char line[160];
+        std::snprintf(line, sizeof(line), "slept=%d dur=%llds wakes=%d rej=%d mv=%d soc=%d%% chg=%d",
+                      slept ? 1 : 0, dur_s, sleep_report.wakes, sleep_report.rejected,
+                      battery_state.millivolts, battery_state.percent, battery_state.charging ? 1 : 0);
+        append_sleep_diag_log("SLEEP_WAKE", line);
+    }
     if (entered_sleep) {
         suppress_touch = true;
         xQueueReset(touch_events);

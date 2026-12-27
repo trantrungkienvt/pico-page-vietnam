@@ -10,7 +10,8 @@ void ReaderApp::Impl::text(const std::string &value, int x, int top, int size, i
 void ReaderApp::Impl::text(graphics::Font& font, const std::string& value, int x, int top, int size,
           int max_width, std::uint8_t gray, bool bold) {
     const FontSizeRestore restore(font, &font == &body);
-    if (!font.set_pixel_size(size))
+    const int eff = ui_size(font, size);
+    if (!font.set_pixel_size(eff))
         return;
     const int baseline = top + font.metrics().ascender;
     const auto scalars = decode_utf8(value);
@@ -43,10 +44,11 @@ int ReaderApp::Impl::title_lines(graphics::Font& font, const std::string &value,
                                 bool bold, int max_rows, std::uint8_t gray, bool draw, bool centered,
                                 int line_height_override) {
     const FontSizeRestore restore(font, &font == &body);
-    if (!font.set_pixel_size(size)) return 0;
+    const int eff = ui_size(font, size);
+    if (!font.set_pixel_size(eff)) return 0;
     const auto metrics = font.metrics();
     const int line_height = line_height_override > 0 ? line_height_override
-        : (&font == &ui ? size + 8 : std::max(size + 8, metrics.ascender + metrics.descender));
+        : (&font == &ui ? eff + 8 : std::max(eff + 8, metrics.ascender + metrics.descender));
     const auto scalars = decode_utf8(value);
     const auto closing = [](char32_t c) {
         return std::u32string_view(U"，。！？、：；）】》」』〉’”﹐﹑﹒﹔﹕﹖﹗﹚﹜﹞｡､｣,.!?;:)]}").find(c) != std::u32string_view::npos;

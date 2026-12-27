@@ -171,7 +171,7 @@ void ReaderApp::Impl::draw_battery() {
     view = View::BatterySettings;
     hits.clear();
     canvas.clear();
-    header("Battery & Usage", Back, "Power & Sleep");
+    header("Battery", Back, "Settings");
 
     const auto now = static_cast<std::int64_t>(std::time(nullptr));
     const bool clock_ok = now >= provision::clock_floor;
@@ -280,21 +280,28 @@ void ReaderApp::Impl::draw_battery() {
     canvas.fill_rect(kChartLeft + 170, bottom + 46, 12, 12, 7);
     text(ui, "Charging", kChartLeft + 190, bottom + 40, 19, 140, 3, false);
 
-    // Navigation & actions
-    constexpr int nav_y = 708;
-    outline(24, nav_y, 636, 92, 2, 1);
-    const int nav_mid = nav_y + 46;
-    text(ui_bold, "Hourly Usage & Drain", 46, top_for_middle(ui_bold, 24, nav_mid - 13), 24, 480, 1, false);
-    text(ui, "24-hour awake time and battery drop breakdown", 46, top_for_middle(ui, 19, nav_mid + 16), 19, 520, 3, false);
-    text(ui_bold, "›", 626, top_for_middle(ui_bold, 30, nav_mid), 30, 24, 1, false);
-    hits.push_back({24, nav_y, 636, 92, BatteryHourlyOpen});
+    // Navigation rows: Hourly Usage & Drain + Power & Sleep shortcut
+    constexpr int nav_y = 694;
+    outline(24, nav_y, 636, 84, 2, 1);
+    const int nav_mid = nav_y + 42;
+    text(ui_bold, "Hourly Usage & Drain", 46, top_for_middle(ui_bold, 23, nav_mid - 12), 23, 480, 1, false);
+    text(ui, "24-hour awake time and battery drop breakdown", 46, top_for_middle(ui, 18, nav_mid + 14), 18, 520, 3, false);
+    text(ui_bold, "›", 626, top_for_middle(ui_bold, 28, nav_mid), 28, 24, 1, false);
+    hits.push_back({24, nav_y, 636, 84, BatteryHourlyOpen});
+
+    constexpr int pwr_y = 790;
+    outline(24, pwr_y, 636, 80, 2, 1);
+    const int pwr_mid = pwr_y + 40;
+    text(ui_bold, "Power & Sleep", 46, top_for_middle(ui_bold, 23, pwr_mid - 12), 23, 480, 1, false);
+    text(ui, "Sleep screen & auto power-off timers", 46, top_for_middle(ui, 18, pwr_mid + 14), 18, 520, 3, false);
+    text(ui_bold, "›", 626, top_for_middle(ui_bold, 28, pwr_mid), 28, 24, 1, false);
+    hits.push_back({24, pwr_y, 636, 80, BatteryPowerOpen});
 
     // Storage info & clear history
-    const std::string stats_note = "Samples stored: " + std::to_string(battery_samples.size()) +
-                                   " / " + std::to_string(battery_history::max_samples) +
-                                   " (flushed to SD every 30m & before sleep/power-off).";
-    text(ui, stats_note, 24, 826, 19, 636, 3, false);
-    text(ui, "Note: Read Pico PMU hardware does not support an 80-85% charge cutoff.", 24, 858, 19, 636, 3, false);
+    const std::string stats_note = "Samples: " + std::to_string(battery_samples.size()) +
+                                   "/" + std::to_string(battery_history::max_samples) +
+                                   " · Flushed every 30m & before sleep/power-off.";
+    text(ui, stats_note, 24, 888, 19, 636, 3, false);
 
     button(BatteryClearHistory, "Reset Battery History", 24, 964, 636, 76, false, 22, false);
     button(Back, "Back", 24, 1072, 636, 82, true, 24, true);
@@ -306,6 +313,11 @@ void ReaderApp::Impl::battery_control(int id) {
         usage_hour = -1;
         draw_battery_hourly();
         overlay();
+        return;
+    }
+    if (id == BatteryPowerOpen) {
+        power_from_battery = true;
+        control(PowerSettings);
         return;
     }
     if (id == BatteryClearHistory) {
@@ -328,7 +340,7 @@ void ReaderApp::Impl::draw_battery_hourly() {
     view = View::BatteryHourly;
     hits.clear();
     canvas.clear();
-    header("Hourly Usage", Back, "Battery & Usage");
+    header("Hourly Usage", Back, "Battery");
 
     const auto now = static_cast<std::int64_t>(std::time(nullptr));
     if (now < provision::clock_floor) {

@@ -186,10 +186,11 @@ void ReaderApp::Impl::back() {
     if (view == View::BatteryHourly) {
         draw_battery(); overlay(); return;
     }
-    if (view == View::BatterySettings) {
-        draw_power(); overlay(); return;
+    if (view == View::PowerSettings && power_from_battery) {
+        power_from_battery = false;
+        draw_battery(); overlay(); return;
     }
-    if (view == View::Help || view == View::About || view == View::WifiSettings || view == View::PowerSettings || view == View::StorageSettings || view == View::InputSettings || view == View::LanguageSettings || view == View::ControlsSettings || view == View::StatusBarSettings ||
+    if (view == View::Help || view == View::About || view == View::WifiSettings || view == View::PowerSettings || view == View::BatterySettings || view == View::StorageSettings || view == View::InputSettings || view == View::LanguageSettings || view == View::ControlsSettings || view == View::StatusBarSettings ||
         view == View::SyncSettings || (view == View::Import && import_from_settings) ||
         (view == View::Refresh && refresh_from_settings)) {
         draw_settings(); overlay(); return;
@@ -1153,12 +1154,30 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         draw_power();
         break;
     case BatteryOpen:
+        power_from_battery = false;
         draw_battery();
         break;
     case BatteryHourlyOpen:
+    case BatteryPowerOpen:
     case BatteryClearHistory:
         battery_control(id);
         return;
+    case UiScale100:
+    case UiScale110:
+    case UiScale120:
+    case UiScale130: {
+        if (!begin_settings_edit(true)) return;
+        const int next_scale = id == UiScale110 ? 110 : id == UiScale120 ? 120 : id == UiScale130 ? 130 : 100;
+        auto values = edit_snapshot.config.settings;
+        values.ui_scale = next_scale;
+        std::string detail;
+        if (store.apply_settings(edit_snapshot, values, false, detail) != StoreStatus::Ok) {
+            error(trf("设置未保存。{reason}。", {{"reason", reason(detail)}})); return;
+        }
+        settings.ui_scale = next_scale;
+        draw_input_settings();
+        break;
+    }
     case SleepCover:
     case SleepReading:
     case SleepSimple:
@@ -1187,6 +1206,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         settings.sleep_image = draft.sleep_image;
         settings.sleep_overlay = draft.sleep_overlay;
         settings.collage_mode = draft.collage_mode;
+        settings.collage_style = draft.collage_style;
         settings.collage_title = draft.collage_title;
         custom_prepare_finished = custom_sleep_attempted = false; custom_prepare_attempts = 0;
         custom_notice.clear(); custom_notice_pending = false;

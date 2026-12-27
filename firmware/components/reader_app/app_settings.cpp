@@ -550,6 +550,7 @@ void ReaderApp::Impl::draw_reading_settings() {
 
 void ReaderApp::Impl::draw_settings() {
     if (!bookmark_io_ready()) return;
+    power_from_battery = false;
     view = View::Settings;
     hits.clear(); canvas.clear(); draw_top_tabs(3);
     const auto cfg = store.load_settings();
@@ -580,28 +581,40 @@ void ReaderApp::Impl::draw_settings() {
     row(Refresh, tr("阅读"), trf("{font} {size} · 行距 {spacing} · {refresh}刷新",
         {{"font", font_name(values.font)}, {"size", std::to_string(values.font_size_px)},
          {"spacing", compact(values.line_height)}, {"refresh", refresh_name(values)}}));
-    row(InputSettings, tr("书库"), trf("{view}视图 · 文件夹{order}",
-        {{"view", values.library_view == "grid" ? tr("卡片") : tr("列表")},
-         {"order", values.library_folders == "first" ? tr("置顶") : tr("跟随最近")}}));
+    const std::string ui_scale_suffix = values.ui_scale > 100
+        ? (" · UI " + std::to_string(values.ui_scale / 100) + "." + std::to_string((values.ui_scale % 100) / 10) + "×")
+        : std::string{};
+    row(InputSettings, settings.language == i18n::Language::English ? "Library & UI" : tr("书库"),
+        trf("{view}视图 · 文件夹{order}",
+            {{"view", values.library_view == "grid" ? tr("卡片") : tr("列表")},
+             {"order", values.library_folders == "first" ? tr("置顶") : tr("跟随最近")}}) + ui_scale_suffix);
     const auto sleep = values.sleep_screen == "reading" ? std::string(tr("休眠保留正文")) : values.sleep_screen == "cover"
         ? std::string(tr("休眠显示封面")) : trf("休眠显示{screen}", {{"screen", sleep_name(values)}});
-    const std::string bat_prefix = battery_percent ? (std::to_string(*battery_percent) + "% · ") : std::string{};
-    row(PowerSettings, tr("电源与休眠"), bat_prefix + sleep + " · " +
+    row(PowerSettings, tr("电源与休眠"), sleep + " · " +
         (values.auto_sleep_minutes ? trf("{minutes} 分钟后休眠", {{"minutes", std::to_string(values.auto_sleep_minutes)}}) : tr("不自动休眠")));
     row(StorageSettings, tr("存储"), measured ? trf("可用 {size}", {{"size", file_size(card_free)}}) : tr("可用空间未知"));
     const auto minor = [&](int id, const std::string& title, const std::string& value, bool bold, int top) {
         const int value_width = std::min(260, text_width(bold ? ui_bold : ui, value, 22));
-        const int mid = top + 34;
+        const int mid = top + 32;
         text(ui, title, 24, top_for_middle(ui, 24, mid), 24, value.empty() ? 580 : 628 - value_width - 16 - 24, 1, false);
         if (!value.empty()) text(bold ? ui_bold : ui, value, 632 - value_width, top_for_middle(bold ? ui_bold : ui, 22, mid), 22, value_width, bold ? 1 : 3, false);
         text(ui, "›", 642, top_for_middle(ui, 28, mid), 28, 24, 1, false);
-        canvas.fill_rect(24, top + 66, 636, 2, 9);
-        hits.push_back({24, top, 636, 68, id});
+        canvas.fill_rect(24, top + 62, 636, 2, 9);
+        hits.push_back({24, top, 636, 64, id});
     };
+    const bool en_set = settings.language == i18n::Language::English;
+    std::string bat_summary = battery_percent ? (std::to_string(*battery_percent) + "%") : "--%";
+    if (battery_charging) bat_summary += en_set ? " · Charging" : " · 充电中";
+    else if (battery_millivolts > 0) {
+        const int h = (battery_millivolts + 5) / 10;
+        const int r = h % 100;
+        bat_summary += " · " + std::to_string(h / 100) + "." + (r < 10 ? "0" : "") + std::to_string(r) + "V";
+    }
+    minor(BatteryOpen, en_set ? "Battery" : "电池管理", bat_summary, false, y + 4);
     const std::string dl_fonts_summary = settings.fallback_fonts.empty()
         ? "ZH · JA · KO"
         : std::to_string(settings.fallback_fonts.size()) + " fallback active";
-    minor(DownloadFontsOpen, "Download Fonts", dl_fonts_summary, false, y + 6);
+    minor(DownloadFontsOpen, "Download Fonts", dl_fonts_summary, false, y + 68);
     const auto offer = update_offer();
     const bool newer = offer == update::Offer::Newer || offer == update::Offer::NewerSchema;
     const auto status = !update_layout_supported ? std::string(tr("需要重装"))
@@ -609,9 +622,9 @@ void ReaderApp::Impl::draw_settings() {
         : !update_state.manifest ? std::string(tr("检查更新"))
         : offer == update::Offer::Current || offer == update::Offer::Skipped ? std::string(tr("已是最新"))
         : offer == update::Offer::Development ? std::string(tr("开发构建")) : tr("新版本 ") + update_state.manifest->version;
-    minor(UpdateOpen, tr("固件更新"), status, newer && update_check.stage == CheckStage::None, y + 74);
-    minor(Help, tr("使用说明"), "", false, y + 142);
-    minor(About, tr("关于"), "", false, y + 210);
+    minor(UpdateOpen, tr("固件更新"), status, newer && update_check.stage == CheckStage::None, y + 132);
+    minor(Help, tr("使用说明"), "", false, y + 196);
+    minor(About, tr("关于"), "", false, y + 260);
     if (session.needs_save()) {
         footer_bar(tr("进度尚未保存 · 点此重试"));
         hits.push_back({0, footer_zone, 684, 96, SaveRetry});

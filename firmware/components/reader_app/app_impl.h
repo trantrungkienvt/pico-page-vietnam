@@ -229,8 +229,9 @@ enum Control {
     DownloadFontsGetBase = 60100, DownloadFontsFallbackBase = 60200, DownloadFontsDeleteBase = 60300,
     LibraryJump = 60450, LibraryJumpClose, LibraryJumpPageBase = 60500,
     StatusBarDropdownClose = 62000, StatusBarDropdownOptionBase = 62010,
-    BatteryOpen = 62100, BatteryHourlyOpen, BatteryClearHistory, UsageDayPrev, UsageDayNext,
-    UsageHourBase = 62120
+    BatteryOpen = 62100, BatteryHourlyOpen, BatteryPowerOpen, BatteryClearHistory, UsageDayPrev, UsageDayNext,
+    UsageHourBase = 62120,
+    UiScale100 = 62150, UiScale110, UiScale120, UiScale130
 };
 static_assert(ContentsBookmarks < EntryBase);
 struct PageEffectChoice {
@@ -997,7 +998,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     bool detail_statistics_due = false, detail_statistics_redraw = false;
     std::optional<int> battery_percent;
     int battery_millivolts = 0;
-    bool battery_loaded = false, battery_dirty = false;
+    bool battery_loaded = false, battery_dirty = false, power_from_battery = false;
     std::int64_t battery_saved_at = 0;
     std::vector<battery_history::Sample> battery_samples;
     bool usage_loaded = false, usage_dirty = false;
@@ -1483,6 +1484,12 @@ struct ReaderApp::Impl final : DisplayBackend {
         for (; index < scalars.size() && word_scalar(scalars[index]); ++index) width += font.advance(scalars[index]);
         return width;
     }
+    int ui_size(const graphics::Font& font, int size) const {
+        if (&font != &ui && &font != &ui_bold) return size;
+        if (settings.ui_scale <= 100 || size >= 44) return size;
+        const int scaled = (size * settings.ui_scale + 50) / 100;
+        return std::min(scaled, 34);
+    }
     int wrapped(const std::string &value, int x, int top, int width, int size = 26,
                 bool draw = true, std::uint8_t gray = 1) {
         return wrapped(ui, value, x, top, width, size, draw, gray);
@@ -1490,7 +1497,8 @@ struct ReaderApp::Impl final : DisplayBackend {
     int wrapped(graphics::Font& font, const std::string &value, int x, int top, int width, int size = 26,
                 bool draw = true, std::uint8_t gray = 1) {
         const FontSizeRestore restore(font, &font == &body);
-        if (!font.set_pixel_size(size)) return 0;
+        const int eff = ui_size(font, size);
+        if (!font.set_pixel_size(eff)) return 0;
         const auto metrics = font.metrics();
         const int line = metrics.ascender + metrics.descender + 2;
         const auto scalars = decode_utf8(value);
@@ -1512,7 +1520,8 @@ struct ReaderApp::Impl final : DisplayBackend {
     int text_width(const std::string &value, int size) { return text_width(ui, value, size); }
     int text_width(graphics::Font& font, const std::string &value, int size) {
         const FontSizeRestore restore(font, &font == &body);
-        if (!font.set_pixel_size(size)) return 0;
+        const int eff = ui_size(font, size);
+        if (!font.set_pixel_size(eff)) return 0;
         int length = 0;
         for (auto c : decode_utf8(value))
             length += font.advance(c);
@@ -1520,9 +1529,10 @@ struct ReaderApp::Impl final : DisplayBackend {
     }
     int top_for_middle(graphics::Font& font, int size, int middle, bool bold = false) {
         const FontSizeRestore restore(font, &font == &body);
-        if (!font.set_pixel_size(size)) return middle - size / 2;
+        const int eff = ui_size(font, size);
+        if (!font.set_pixel_size(eff)) return middle - eff / 2;
         int above = 0, rows = 0;
-        if (!font.ink_rows(font.contains(U'中') ? U'中' : U'H', above, rows, bold) || !rows) return middle - size / 2;
+        if (!font.ink_rows(font.contains(U'中') ? U'中' : U'H', above, rows, bold) || !rows) return middle - eff / 2;
         return middle + above - rows / 2 - font.metrics().ascender;
     }
     void center(const std::string &value, int x, int top, int w, int size = 28,
@@ -3828,6 +3838,29 @@ struct ReaderApp::Impl final : DisplayBackend {
         };
         lib_row(LibraryView, tr("书库默认视图"), tr("点按切换"), values.library_view == "grid" ? tr("卡片") : tr("列表"), 130);
         lib_row(LibraryFolders, tr("书库文件夹"), tr("最近阅读排序时生效"), values.library_folders == "first" ? tr("置顶") : tr("跟随最近"), 230);
+
+        // UI Font Scale (1.0x / 1.1x / 1.2x / 1.3x)
+        const bool en = settings.language == i18n::Language::English;
+        text(ui, en ? "INTERFACE" : "界面缩放", 24, 368, 19, 636, 3, false);
+        outline(24, 400, 636, 176, 2, 1);
+        text(ui_bold, en ? "UI Font Scale" : "界面字体大小", 42, 420, 24, 596, 1, false);
+        text(ui, en ? "Enlarge menus, library & status bar (book text unchanged)" : "放大菜单、书库与状态栏字体（不影响正文）",
+             42, 456, 19, 596, 3, false);
+        constexpr int sx = 42, sw = 600, sy = 500, sh = 56, seg = sw / 4;
+        const int scales[4] = {100, 110, 120, 130};
+        const char* slbls[4] = {"1.0×", "1.1×", "1.2×", "1.3×"};
+        const int sids[4] = {UiScale100, UiScale110, UiScale120, UiScale130};
+        for (int i = 0; i < 4; ++i) {
+            const int x0 = sx + i * seg;
+            const bool active = settings.ui_scale == scales[i];
+            if (active) canvas.fill_rect(x0, sy, seg, sh, 1);
+            center_font(active ? ui_bold : ui, slbls[i], x0, top_for_middle(active ? ui_bold : ui, 22, sy + sh / 2),
+                        seg, 22, active ? 15 : 1, false);
+            hits.push_back({x0, sy - 6, seg, sh + 12, sids[i]});
+        }
+        outline(sx, sy, sw, sh, 2, 1);
+        for (int i = 1; i < 4; ++i) canvas.fill_rect(sx + i * seg, sy, 2, sh, 1);
+
         if (!notice().empty()) footer_bar(notice());
     }
     void open_account() {
