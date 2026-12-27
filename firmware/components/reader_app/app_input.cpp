@@ -765,7 +765,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         overlay();
         return;
     }
-    if (id >= DownloadFontsOpen) {
+    if (id >= DownloadFontsOpen && id < LibraryJump) {
         if (id == DownloadFontsOpen) { open_download_fonts(); return; }
         if (id == DownloadFontsRefresh) { start_font_catalog_fetch(); return; }
         if (id == DownloadFontsCancel) { cancel_font_download(); return; }
@@ -780,7 +780,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         if (id >= DownloadFontsGetBase) { start_font_file_download(static_cast<std::size_t>(id - DownloadFontsGetBase)); return; }
         return;
     }
-    if (id >= FileExplorerOpen) { explorer_control(id); return; }
+    if (id >= FileExplorerOpen && id < DownloadFontsOpen) { explorer_control(id); return; }
     if (id >= ContentsJumpOpen && id <= ContentsJumpDigit9) { contents_jump_control(id); return; }
     if (view == View::Contents && contents_jump_open && (id == Prev || id == Next)) return;
     if (id == WifiSettings || (id == WifiModeOpen && view == View::Sync)) {

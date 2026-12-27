@@ -182,6 +182,8 @@ enum Control {
     StatusBarSettings, StatusBarReadingToggle, StatusBarHeaderMode, StatusBarHeaderClock,
     StatusBarFooterPosition, StatusBarFooterBattery, StatusBarProgressBar,
     StatusBarProgressThickness, StatusBarResetDefaults,
+    BatteryOpen, BatteryHourlyOpen, BatteryPowerOpen, BatteryClearHistory,
+    UiScale100, UiScale110, UiScale120, UiScale130,
     EntryBase = 256,
     TocBase = 1000,
     TocToggleBase = 10000,
@@ -229,11 +231,10 @@ enum Control {
     DownloadFontsGetBase = 60100, DownloadFontsFallbackBase = 60200, DownloadFontsDeleteBase = 60300,
     LibraryJump = 60450, LibraryJumpClose, LibraryJumpPageBase = 60500,
     StatusBarDropdownClose = 62000, StatusBarDropdownOptionBase = 62010,
-    BatteryOpen = 62100, BatteryHourlyOpen, BatteryPowerOpen, BatteryClearHistory, UsageDayPrev, UsageDayNext,
-    UsageHourBase = 62120,
-    UiScale100 = 62150, UiScale110, UiScale120, UiScale130
+    UsageDayPrev = 62104, UsageDayNext,
+    UsageHourBase = 62120
 };
-static_assert(ContentsBookmarks < EntryBase);
+static_assert(UiScale130 < EntryBase);
 struct PageEffectChoice {
     PageEffect effect;
     const char* title;
