@@ -2,15 +2,14 @@
   "manifest": 2,
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.0.1",
-  "published_at": "2026-12-21",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.0.1-read_pico.bin",
-  "size": 3324544,
-  "sha256": "503bda92bf7cb2df965b78702ded6ca54a1c0d1617e8af6ff45d81303bd7796f",
+  "version": "2.1.0",
+  "published_at": "2026-12-27",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.1.0-read_pico.bin",
+  "size": 3547088,
+  "sha256": "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "• Added Stable / Beta OTA update channel toggle in Settings -> Firmware Update (identical to 2.0.0 otherwise).",
-  "notes_vi": "• Thêm công tắc kênh cập nhật OTA Stable / Beta trong Settings -> Firmware Update (giữ nguyên toàn bộ 2.0.0)."
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
