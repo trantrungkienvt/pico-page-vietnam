@@ -72,6 +72,7 @@ bool power_turn_mode = false;
 int double_tap_level = 0;
 std::int64_t power_key_down_us = 0;
 std::int64_t last_accel_poll = 0;
+std::int64_t last_single_tap_us = 0;
 std::int64_t double_tap_cooldown_until = 0;
 std::int64_t last_touch_us = 0;
 int panel_vcom = 0;
@@ -1025,11 +1026,23 @@ bool poll(Event& event, std::string& error) {
         last_accel_poll = now;
         sc7a20h_click_src_t src{};
         const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
-        if (res == ESP_OK && src.count >= 2 && now >= double_tap_cooldown_until &&
+        if (res == ESP_OK && src.count > 0 && now >= double_tap_cooldown_until &&
             now - last_touch_us >= 300'000) {
-            double_tap_cooldown_until = now + 400'000;
-            system_event(EventKind::DoubleTap, event);
-            return true;
+            bool fire = src.count >= 2;
+            if (!fire && src.count == 1) {
+                if (last_single_tap_us > 0 && (now - last_single_tap_us) >= 80'000 &&
+                    (now - last_single_tap_us) <= 650'000) {
+                    fire = true;
+                } else {
+                    last_single_tap_us = now;
+                }
+            }
+            if (fire) {
+                last_single_tap_us = 0;
+                double_tap_cooldown_until = now + 450'000;
+                system_event(EventKind::DoubleTap, event);
+                return true;
+            }
         }
     }
     if (xQueueReceive(touch_events, &event, 0) == pdTRUE) {
@@ -1073,13 +1086,14 @@ void set_double_tap_mode(int sensitivity) {
         double_tap_level = 0;
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
-        cfg.odr = SC7A20H_ODR_400;
-        cfg.fs = SC7A20H_FS_4G;
+        cfg.odr = SC7A20H_ODR_200;
+        cfg.fs = SC7A20H_FS_2G;
         cfg.mode = SC7A20H_MODE_NORMAL;
-        cfg.hpf = SC7A20H_HPF_MED;
-        cfg.axis_mask = SC7A20H_AXIS_Z;
-        const sc7a20h_click_ths_t ths =
-            next == 1 ? SC7A20H_CLICK_SOFT : (next == 3 ? SC7A20H_CLICK_FIRM : SC7A20H_CLICK_NORMAL);
+        cfg.hpf = SC7A20H_HPF_OFF;
+        cfg.axis_mask = SC7A20H_AXIS_XYZ;
+        const auto ths = static_cast<sc7a20h_click_ths_t>(
+            next == 1 ? 0 : (next == 3 ? 4 : 2));
+        last_single_tap_us = 0;
         if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK &&
             sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths) == ESP_OK) {
             sc7a20h_click_src_t dummy{};
