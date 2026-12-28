@@ -73,12 +73,9 @@ bool power_turn_mode = false;
 int double_tap_level = 0;
 std::int64_t power_key_down_us = 0;
 std::int64_t last_accel_poll = 0;
+std::int64_t last_single_tap_us = 0;
+std::int64_t double_tap_cooldown_until = 0;
 std::int64_t last_touch_us = 0;
-bool accel_prev_valid = false;
-int accel_prev_x = 0, accel_prev_y = 0, accel_prev_z = 0;
-std::uint64_t accel_tick = 0;
-std::uint64_t tap_first_tick = 0;
-std::uint64_t tap_rearm_tick = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
 std::int64_t last_pmu_poll = 0;
@@ -1028,40 +1025,22 @@ bool poll(Event& event, std::string& error) {
     }
     if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 15'000) {
         last_accel_poll = now;
-        sc7a20h_sample_t buf[32];
-        std::size_t count = 0;
-        const esp_err_t res = sc7a20h_fifo_read(accelerometer, buf, 32, &count);
-        if (res == ESP_OK && count > 0) {
-            const int ths_mg = double_tap_level == 1 ? 260 : (double_tap_level == 3 ? 650 : 420);
-            bool fired = false;
-            for (std::size_t i = 0; i < count; ++i) {
-                ++accel_tick;
-                if (!accel_prev_valid) {
-                    accel_prev_x = buf[i].x_mg;
-                    accel_prev_y = buf[i].y_mg;
-                    accel_prev_z = buf[i].z_mg;
-                    accel_prev_valid = true;
-                    continue;
-                }
-                const int dx = std::abs(buf[i].x_mg - accel_prev_x);
-                const int dy = std::abs(buf[i].y_mg - accel_prev_y);
-                const int dz = std::abs(buf[i].z_mg - accel_prev_z);
-                accel_prev_x = buf[i].x_mg;
-                accel_prev_y = buf[i].y_mg;
-                accel_prev_z = buf[i].z_mg;
-                if (accel_tick < tap_rearm_tick) continue;
-                if (dz >= ths_mg && dz >= dx && dz >= dy) {
-                    if (tap_first_tick > 0 && (accel_tick - tap_first_tick) <= 84) {
-                        tap_first_tick = 0;
-                        tap_rearm_tick = accel_tick + 44;  // 220 ms cooldown between double-taps
-                        if (now - last_touch_us >= 250'000) fired = true;
-                    } else {
-                        tap_first_tick = accel_tick;
-                        tap_rearm_tick = accel_tick + 16;  // 80 ms blanking for tap #1 ringing
-                    }
+        sc7a20h_click_src_t src{};
+        const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
+        if (res == ESP_OK && src.count > 0 && now >= double_tap_cooldown_until &&
+            now - last_touch_us >= 200'000) {
+            bool fire = src.count >= 2;
+            if (!fire && src.count == 1) {
+                if (last_single_tap_us > 0 && (now - last_single_tap_us) >= 70'000 &&
+                    (now - last_single_tap_us) <= 650'000) {
+                    fire = true;
+                } else {
+                    last_single_tap_us = now;
                 }
             }
-            if (fired) {
+            if (fire) {
+                last_single_tap_us = 0;
+                double_tap_cooldown_until = now + 120'000;
                 system_event(EventKind::DoubleTap, event);
                 return true;
             }
@@ -1104,29 +1083,23 @@ void set_double_tap_mode(int sensitivity) {
     if (next == double_tap_level || !accelerometer || !touch_lock) return;
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (next == 0) {
-        sc7a20h_fifo_cfg_t bypass{};
-        bypass.mode = SC7A20H_FIFO_BYPASS;
-        (void)sc7a20h_fifo_config(accelerometer, &bypass);
         (void)sc7a20h_power_down(accelerometer);
         double_tap_level = 0;
-        accel_prev_valid = false;
-        tap_first_tick = 0;
+        last_single_tap_us = 0;
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
         cfg.odr = SC7A20H_ODR_200;
-        cfg.fs = SC7A20H_FS_4G;
+        cfg.fs = SC7A20H_FS_2G;
         cfg.mode = SC7A20H_MODE_NORMAL;
         cfg.hpf = SC7A20H_HPF_OFF;
         cfg.axis_mask = SC7A20H_AXIS_XYZ;
-        sc7a20h_fifo_cfg_t fifo{};
-        fifo.mode = SC7A20H_FIFO_STREAM;
-        accel_prev_valid = false;
-        accel_tick = 0;
-        tap_first_tick = 0;
-        tap_rearm_tick = 0;
+        const auto ths = static_cast<sc7a20h_click_ths_t>(
+            next == 1 ? 0 : (next == 3 ? 4 : 2));
+        last_single_tap_us = 0;
         if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK &&
-            sc7a20h_fifo_config(accelerometer, &fifo) == ESP_OK) {
-            (void)sc7a20h_fifo_clear(accelerometer);
+            sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths) == ESP_OK) {
+            sc7a20h_click_src_t dummy{};
+            (void)sc7a20h_click_read(accelerometer, &dummy);
             double_tap_level = next;
         } else {
             (void)sc7a20h_power_down(accelerometer);
