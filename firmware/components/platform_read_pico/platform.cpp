@@ -78,6 +78,8 @@ std::int64_t last_touch_us = 0;
 int acc_hist_count = 0;
 int acc_x1 = 0, acc_y1 = 0, acc_z1 = 0;
 int acc_x2 = 0, acc_y2 = 0, acc_z2 = 0;
+int acc_bx = 0, acc_by = 0, acc_bz = 0;
+int tap1_bx = 0, tap1_by = 0, tap1_bz = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
 std::int64_t last_pmu_poll = 0;
@@ -560,27 +562,41 @@ void sample_touch(void*) {
         if (dt_lvl > 0 && accelerometer && !sample.touched && active.kind == EventKind::None) {
             sc7a20h_sample_t acc{};
             if (sc7a20h_read(accelerometer, &acc) == ESP_OK) {
-                if (acc_hist_count >= 2) {
-                    // 2nd-order difference (jerk) cancels gravity & slow hand shakes (~20x)
-                    // while amplifying crisp 5-15ms back-tap impulses by ~2x.
-                    const int jx = std::abs(acc.x_mg - 2 * acc_x1 + acc_x2);
-                    const int jy = std::abs(acc.y_mg - 2 * acc_y1 + acc_y2);
-                    const int jz = std::abs(acc.z_mg - 2 * acc_z1 + acc_z2);
-                    const int ths_mg = dt_lvl == 1 ? 140 : (dt_lvl == 3 ? 420 : 260);
-                    if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
-                        jz >= ths_mg && jz >= jx && jz >= jy) {
-                        if (tap_first_us > 0 && (now - tap_first_us) <= 420'000) {
-                            tap_first_us = 0;
-                            tap_rearm_us = now + 220'000;
-                            Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
-                            (void)xQueueSend(touch_events, &dt_ev, 0);
-                        } else {
-                            tap_first_us = now;
-                            tap_rearm_us = now + 80'000;
-                        }
-                    }
-                } else {
+                if (acc_hist_count == 0) {
+                    acc_bx = acc.x_mg; acc_by = acc.y_mg; acc_bz = acc.z_mg;
                     ++acc_hist_count;
+                } else {
+                    // Slow EMA gravity baseline (~80ms time constant at 200Hz)
+                    acc_bx = (acc_bx * 15 + acc.x_mg) / 16;
+                    acc_by = (acc_by * 15 + acc.y_mg) / 16;
+                    acc_bz = (acc_bz * 15 + acc.z_mg) / 16;
+                    if (acc_hist_count >= 2) {
+                        const int jx = std::abs(acc.x_mg - 2 * acc_x1 + acc_x2);
+                        const int jy = std::abs(acc.y_mg - 2 * acc_y1 + acc_y2);
+                        const int jz = std::abs(acc.z_mg - 2 * acc_z1 + acc_z2);
+                        // Reject wrist-flick / tilt: lateral deviation from gravity baseline spikes on tilt
+                        const int lateral_dev = std::abs(acc.x_mg - acc_bx) + std::abs(acc.y_mg - acc_by);
+                        const int ths_mg = dt_lvl == 1 ? 180 : (dt_lvl == 3 ? 460 : 300);
+                        if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
+                            lateral_dev < 220 &&
+                            jz >= ths_mg && jz * 4 >= (jx + jy) * 3) {
+                            const int orient_shift = std::abs(acc_bx - tap1_bx) +
+                                                     std::abs(acc_by - tap1_by) +
+                                                     std::abs(acc_bz - tap1_bz);
+                            if (tap_first_us > 0 && (now - tap_first_us) <= 480'000 && orient_shift < 240) {
+                                tap_first_us = 0;
+                                tap_rearm_us = now + 200'000;
+                                Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
+                                (void)xQueueSend(touch_events, &dt_ev, 0);
+                            } else {
+                                tap_first_us = now;
+                                tap1_bx = acc_bx; tap1_by = acc_by; tap1_bz = acc_bz;
+                                tap_rearm_us = now + 70'000;
+                            }
+                        }
+                    } else {
+                        ++acc_hist_count;
+                    }
                 }
                 acc_x2 = acc_x1; acc_y2 = acc_y1; acc_z2 = acc_z1;
                 acc_x1 = acc.x_mg; acc_y1 = acc.y_mg; acc_z1 = acc.z_mg;
