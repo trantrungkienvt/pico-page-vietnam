@@ -1153,10 +1153,12 @@ void pico_page::runtime::run() {
             present(*app);
         } else if (event.kind == EventKind::PowerTurn) {
             last_activity = esp_timer_get_time();
+            pico_page::platform::set_performance(true);
             app->trigger_power_turn();
             present(*app);
         } else if (event.kind == EventKind::DoubleTap) {
             last_activity = esp_timer_get_time();
+            pico_page::platform::set_performance(true);
             app->trigger_double_tap();
             present(*app);
         } else if (event.kind == EventKind::Power) {

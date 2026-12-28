@@ -70,11 +70,10 @@ bool suppress_power = true;
 bool pending_power_long = false;
 PowerKey power_key;
 bool power_turn_mode = false;
-int double_tap_level = 0;
+std::atomic<int> double_tap_level{0};
 std::int64_t power_key_down_us = 0;
-std::int64_t last_accel_poll = 0;
-std::int64_t last_single_tap_us = 0;
-std::int64_t double_tap_cooldown_until = 0;
+std::int64_t tap_first_us = 0;
+std::int64_t tap_rearm_us = 0;
 std::int64_t last_touch_us = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
@@ -518,7 +517,8 @@ void sample_touch(void*) {
         suppressed = true;
     };
     for (;;) {
-        const bool signalled = ulTaskNotifyTake(pdTRUE, fast > 0 ? sample_period : idle_sample_period) != 0;
+        const bool accel_active = double_tap_level.load(std::memory_order_relaxed) > 0;
+        const bool signalled = ulTaskNotifyTake(pdTRUE, (fast > 0 || accel_active) ? sample_period : idle_sample_period) != 0;
         if (signalled && !interrupt_seen) {
             interrupt_seen = true;
             ESP_LOGI(tag, "Touch interrupt line is active");
@@ -548,7 +548,33 @@ void sample_touch(void*) {
             continue;
         }
         failing = false;
-        if (sample.touched) fast = settle_samples;
+        if (sample.touched) {
+            fast = settle_samples;
+            last_touch_us = now;
+            tap_first_us = 0;
+        }
+        const int dt_lvl = double_tap_level.load(std::memory_order_relaxed);
+        if (dt_lvl > 0 && accelerometer && !sample.touched && active.kind == EventKind::None) {
+            sc7a20h_sample_t acc{};
+            if (sc7a20h_read(accelerometer, &acc) == ESP_OK) {
+                const int ths_mg = dt_lvl == 1 ? 110 : (dt_lvl == 3 ? 380 : 220);
+                const int ax = std::abs(acc.x_mg);
+                const int ay = std::abs(acc.y_mg);
+                const int az = std::abs(acc.z_mg);
+                if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
+                    az >= ths_mg && az * 2 >= ax + ay) {
+                    if (tap_first_us > 0 && (now - tap_first_us) <= 450'000) {
+                        tap_first_us = 0;
+                        tap_rearm_us = now + 200'000;
+                        Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
+                        (void)xQueueSend(touch_events, &dt_ev, 0);
+                    } else {
+                        tap_first_us = now;
+                        tap_rearm_us = now + 80'000;
+                    }
+                }
+            }
+        }
         if (suppressed) {
             if (!sample.touched) suppressed = false;
             xSemaphoreGive(touch_lock);
@@ -774,7 +800,7 @@ std::int64_t take_clock_sync() { return rtc_clock::take_synchronized_at(); }
 bool power_off(std::string& error) {
     error.clear();
     if (!on_owner(error) || !ready || usb_owns_card) return false;
-    if (double_tap_level > 0 && accelerometer) set_double_tap_mode(0);
+    if (double_tap_level.load(std::memory_order_relaxed) > 0 && accelerometer) set_double_tap_mode(0);
     if (panel_power.shutdown_unconfirmed() && !shutdown_panel(error)) return false;
     const auto* snapshot = read_pico_pmu_get();
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
@@ -1023,50 +1049,15 @@ bool poll(Event& event, std::string& error) {
         }
         if (suppress_power && !(read_pico_pmu_get()->key_state & 1) && now >= power_ignore_until) suppress_power = false;
     }
-    if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 15'000) {
-        last_accel_poll = now;
-        sc7a20h_click_src_t src{};
-        const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
-        if (res == ESP_OK && src.count > 0 && now >= double_tap_cooldown_until &&
-            now - last_touch_us >= 200'000) {
-            bool fire = src.count >= 2;
-            if (!fire && src.count == 1) {
-                if (last_single_tap_us > 0 && (now - last_single_tap_us) >= 70'000 &&
-                    (now - last_single_tap_us) <= 650'000) {
-                    fire = true;
-                } else {
-                    last_single_tap_us = now;
-                }
-            }
-            if (fire) {
-                last_single_tap_us = 0;
-                double_tap_cooldown_until = now + 80'000;
-                // Reset SC7A20H internal multi-click state machine so the next double-tap
-                // starts immediately from a clean state (identical to the first double-tap).
-                const auto ths = static_cast<sc7a20h_click_ths_t>(
-                    double_tap_level == 1 ? 0 : (double_tap_level == 3 ? 4 : 2));
-                (void)sc7a20h_click_config(accelerometer, 0, ths);
-                (void)sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths);
-                sc7a20h_click_src_t dummy{};
-                (void)sc7a20h_click_read(accelerometer, &dummy);
-                system_event(EventKind::DoubleTap, event);
-                return true;
-            }
-        }
-    }
     if (xQueueReceive(touch_events, &event, 0) == pdTRUE) {
-        if (event.kind == EventKind::Touch || event.kind == EventKind::K1 ||
-            event.kind == EventKind::K2 || event.kind == EventKind::K3) {
-            last_touch_us = now;
-        }
-        touch_moves.receive(event);
+        if (event.kind != EventKind::DoubleTap) touch_moves.receive(event);
     } else shutdown_panel_if_due(now);
     return true;
 }
 
 void wait_for_input(std::uint32_t timeout_ms) {
-    if (double_tap_level > 0 || power_turn_mode) {
-        timeout_ms = std::min<std::uint32_t>(timeout_ms, 15);
+    if (power_turn_mode) {
+        timeout_ms = std::min<std::uint32_t>(timeout_ms, 20);
     }
     Event next;
     if (touch_events) xQueuePeek(touch_events, &next, pdMS_TO_TICKS(timeout_ms));
@@ -1088,30 +1079,30 @@ void set_power_button_turn_mode(bool enabled) {
 
 void set_double_tap_mode(int sensitivity) {
     const int next = std::clamp(sensitivity, 0, 3);
-    if (next == double_tap_level || !accelerometer || !touch_lock) return;
+    if (next == double_tap_level.load(std::memory_order_relaxed) || !accelerometer || !touch_lock) return;
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (next == 0) {
+        double_tap_level.store(0, std::memory_order_relaxed);
+        tap_first_us = 0;
+        tap_rearm_us = 0;
         (void)sc7a20h_power_down(accelerometer);
-        double_tap_level = 0;
-        last_single_tap_us = 0;
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
         cfg.odr = SC7A20H_ODR_200;
         cfg.fs = SC7A20H_FS_2G;
         cfg.mode = SC7A20H_MODE_NORMAL;
-        cfg.hpf = SC7A20H_HPF_OFF;
+        cfg.hpf = SC7A20H_HPF_FAST;
         cfg.axis_mask = SC7A20H_AXIS_XYZ;
-        const auto ths = static_cast<sc7a20h_click_ths_t>(
-            next == 1 ? 0 : (next == 3 ? 4 : 2));
-        last_single_tap_us = 0;
-        if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK &&
-            sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths) == ESP_OK) {
-            sc7a20h_click_src_t dummy{};
-            (void)sc7a20h_click_read(accelerometer, &dummy);
-            double_tap_level = next;
+        tap_first_us = 0;
+        tap_rearm_us = esp_timer_get_time() + 150'000;
+        if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK) {
+            sc7a20h_sample_t dummy{};
+            (void)sc7a20h_read(accelerometer, &dummy);
+            double_tap_level.store(next, std::memory_order_relaxed);
+            if (sampler) xTaskNotifyGive(sampler);
         } else {
             (void)sc7a20h_power_down(accelerometer);
-            double_tap_level = 0;
+            double_tap_level.store(0, std::memory_order_relaxed);
         }
     }
     xSemaphoreGive(touch_lock);
@@ -1135,7 +1126,7 @@ bool sleep(std::string& error, bool& entered_sleep) {
                       battery_state.percent, battery_state.charging ? 1 : 0);
         append_sleep_diag_log("SLEEP_ENTER", line);
     }
-    if (double_tap_level > 0 && accelerometer) {
+    if (double_tap_level.load(std::memory_order_relaxed) > 0 && accelerometer) {
         set_double_tap_mode(0);
     }
     xSemaphoreTake(touch_lock, portMAX_DELAY);
