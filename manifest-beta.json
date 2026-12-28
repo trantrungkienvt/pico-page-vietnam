@@ -12,5 +12,5 @@
                         "progress":  2,
                         "config":  1
                     },
-    "notes":  "v2.2.0-beta.4 (tổng hợp beta.1–beta.4): Sửa lỗi treo máy khi bật Double-Tap, sửa ô vuông ký tự \u0026 đặt mặc định K2=Library; Nút Power lật trang (\u003c0.45s lật, 0.5-1.5s ngủ, \u003e=1.5s menu nguồn); Gõ đúp thân máy lật trang (SC7A20H + 3 mức độ nhạy); Controls \u0026 Touch dạng drop list + thêm None (Top-Mid cố định Tools); UI Font Scale 1.0x-1.3x; Mục Battery ngoài Settings + sleep_diag.log."
+    "notes":  "UI Font Scale · Mục Battery Usage · Controls \u0026 Touch dạng Drop List · Gõ đúp thân máy lật trang (Double-Tap Body) · Nút Power lật trang khi đọc (Power Button (Reading))."
 }
