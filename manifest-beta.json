@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "channel": "beta",
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "2.2.0-beta.4",
-  "published_at": "2026-12-28",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.4-read_pico.bin",
-  "size": 3554288,
-  "sha256": "691c42f36f2808ddd26bff7b116b35317fe3aa959692422a1ceddb32cd887f14",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+    "manifest":  2,
+    "channel":  "beta",
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "2.2.0-beta.4",
+    "published_at":  "2026-12-28",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.4-read_pico.bin",
+    "size":  3554288,
+    "sha256":  "691c42f36f2808ddd26bff7b116b35317fe3aa959692422a1ceddb32cd887f14",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "v2.2.0-beta.4 (tổng hợp beta.1–beta.4): Sửa lỗi treo máy khi bật Double-Tap, sửa ô vuông ký tự \u0026 đặt mặc định K2=Library; Nút Power lật trang (\u003c0.45s lật, 0.5-1.5s ngủ, \u003e=1.5s menu nguồn); Gõ đúp thân máy lật trang (SC7A20H + 3 mức độ nhạy); Controls \u0026 Touch dạng drop list + thêm None (Top-Mid cố định Tools); UI Font Scale 1.0x-1.3x; Mục Battery ngoài Settings + sleep_diag.log."
 }
