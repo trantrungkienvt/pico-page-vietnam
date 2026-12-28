@@ -1024,9 +1024,7 @@ bool poll(Event& event, std::string& error) {
     if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 50'000) {
         last_accel_poll = now;
         sc7a20h_click_src_t src{};
-        xSemaphoreTake(touch_lock, portMAX_DELAY);
         const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
-        xSemaphoreGive(touch_lock);
         if (res == ESP_OK && src.count >= 2 && now >= double_tap_cooldown_until &&
             now - last_touch_us >= 350'000) {
             double_tap_cooldown_until = now + 500'000;
