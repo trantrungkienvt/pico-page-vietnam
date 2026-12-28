@@ -50,6 +50,7 @@
 #include "read_pico_pmu.h"
 #include "read_pico_sd.h"
 #include "sc7a20h.h"
+#include "sc7a20h_lab.h"
 
 namespace pico_page::platform {
 namespace {
@@ -67,6 +68,12 @@ bool usb_owns_card = false;
 bool suppress_power = true;
 bool pending_power_long = false;
 PowerKey power_key;
+bool power_turn_mode = false;
+int double_tap_level = 0;
+std::int64_t power_key_down_us = 0;
+std::int64_t last_accel_poll = 0;
+std::int64_t double_tap_cooldown_until = 0;
+std::int64_t last_touch_us = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
 std::int64_t last_pmu_poll = 0;
@@ -364,10 +371,12 @@ void append_sleep_diag_log(const char* event, const char* detail) {
     std::fclose(f);
 }
 
-bool pmu_events(bool& short_press, bool& wake_press, std::string& error, bool* long_press = nullptr) {
+bool pmu_events(bool& short_press, bool& wake_press, std::string& error,
+                bool* long_press = nullptr, bool* turn_press = nullptr) {
     short_press = false;
     wake_press = false;
     if (long_press) *long_press = false;
+    if (turn_press) *turn_press = false;
     for (int i = 0; i <= PMU_EVENT_FIFO_DEPTH; ++i) {
         const auto result = read_pico_pmu_poll();
         const auto* snapshot = read_pico_pmu_get();
@@ -396,14 +405,27 @@ bool pmu_events(bool& short_press, bool& wake_press, std::string& error, bool* l
             return failure(error, "PMU event queue did not drain", ESP_ERR_TIMEOUT);
         }
         const auto type = snapshot->event.type;
+        const auto ev_arg0 = snapshot->event.arg0;
         const auto ack = read_pico_pmu_event_ack(snapshot->event.event_id);
         if (ack != ESP_OK) return failure(error, "PMU event acknowledgement", ack);
         PowerKey::Action action = PowerKey::Action::None;
-        if (type == PMU_EVT_KEY_DOWN) action = power_key.accept(PowerKey::Event::Down);
-        if (type == PMU_EVT_KEY_SHORT) action = power_key.accept(PowerKey::Event::Short);
-        if (type == PMU_EVT_KEY_LONG) action = power_key.accept(PowerKey::Event::Long);
+        if (type == PMU_EVT_KEY_DOWN) {
+            power_key_down_us = esp_timer_get_time();
+            action = power_key.accept(PowerKey::Event::Down);
+        } else if (type == PMU_EVT_KEY_UP) {
+            std::uint32_t hold_ms = ev_arg0;
+            if (hold_ms == 0 && power_key_down_us > 0) {
+                hold_ms = static_cast<std::uint32_t>(std::max<std::int64_t>(0, (esp_timer_get_time() - power_key_down_us) / 1000));
+            }
+            action = power_key.accept(PowerKey::Event::Up, hold_ms, power_turn_mode && turn_press != nullptr);
+        } else if (type == PMU_EVT_KEY_SHORT) {
+            action = power_key.accept(PowerKey::Event::Short);
+        } else if (type == PMU_EVT_KEY_LONG) {
+            action = power_key.accept(PowerKey::Event::Long);
+        }
         short_press = short_press || action == PowerKey::Action::Sleep;
         if (long_press && action == PowerKey::Action::Menu) *long_press = true;
+        if (turn_press && action == PowerKey::Action::Turn) *turn_press = true;
         wake_press = wake_press || type == PMU_EVT_KEY_DOWN || type == PMU_EVT_KEY_SHORT;
     }
     return true;
@@ -750,6 +772,7 @@ std::int64_t take_clock_sync() { return rtc_clock::take_synchronized_at(); }
 bool power_off(std::string& error) {
     error.clear();
     if (!on_owner(error) || !ready || usb_owns_card) return false;
+    if (double_tap_level > 0 && accelerometer) set_double_tap_mode(0);
     if (panel_power.shutdown_unconfirmed() && !shutdown_panel(error)) return false;
     const auto* snapshot = read_pico_pmu_get();
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
@@ -978,17 +1001,18 @@ bool poll(Event& event, std::string& error) {
         system_event(EventKind::PowerLong, event);
         return true;
     }
-    if (now - last_pmu_poll >= 200'000) {
+    if (now - last_pmu_poll >= (power_turn_mode ? 35'000 : 200'000)) {
         last_pmu_poll = now;
         bool short_press = false;
         bool wake_press = false;
         bool long_press = false;
-        const bool read = pmu_events(short_press, wake_press, error, &long_press);
+        bool turn_press = false;
+        const bool read = pmu_events(short_press, wake_press, error, &long_press, &turn_press);
         if (!read) suppress_touch = true;
-        if (!suppress_power && (long_press || short_press)) {
+        if (!suppress_power && (long_press || short_press || turn_press)) {
             if (!read) ESP_LOGW(tag, "PMU poll after acknowledged power event: %s", error.c_str());
             error.clear();
-            system_event(long_press ? EventKind::PowerLong : EventKind::Power, event);
+            system_event(long_press ? EventKind::PowerLong : (turn_press ? EventKind::PowerTurn : EventKind::Power), event);
             return true;
         }
         if (!read) {
@@ -997,7 +1021,24 @@ bool poll(Event& event, std::string& error) {
         }
         if (suppress_power && !(read_pico_pmu_get()->key_state & 1) && now >= power_ignore_until) suppress_power = false;
     }
+    if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 50'000) {
+        last_accel_poll = now;
+        sc7a20h_click_src_t src{};
+        xSemaphoreTake(touch_lock, portMAX_DELAY);
+        const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
+        xSemaphoreGive(touch_lock);
+        if (res == ESP_OK && src.count >= 2 && now >= double_tap_cooldown_until &&
+            now - last_touch_us >= 350'000) {
+            double_tap_cooldown_until = now + 500'000;
+            system_event(EventKind::DoubleTap, event);
+            return true;
+        }
+    }
     if (xQueueReceive(touch_events, &event, 0) == pdTRUE) {
+        if (event.kind == EventKind::Touch || event.kind == EventKind::K1 ||
+            event.kind == EventKind::K2 || event.kind == EventKind::K3) {
+            last_touch_us = now;
+        }
         touch_moves.receive(event);
     } else shutdown_panel_if_due(now);
     return true;
@@ -1018,6 +1059,39 @@ void set_auto_power_off_minutes(int minutes) {
     auto_power_off_minutes = std::clamp(minutes, 0, 360);
 }
 
+void set_power_button_turn_mode(bool enabled) {
+    power_turn_mode = enabled;
+}
+
+void set_double_tap_mode(int sensitivity) {
+    const int next = std::clamp(sensitivity, 0, 3);
+    if (next == double_tap_level || !accelerometer || !touch_lock) return;
+    xSemaphoreTake(touch_lock, portMAX_DELAY);
+    if (next == 0) {
+        (void)sc7a20h_power_down(accelerometer);
+        double_tap_level = 0;
+    } else {
+        sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
+        cfg.odr = SC7A20H_ODR_200;
+        cfg.fs = SC7A20H_FS_4G;
+        cfg.mode = SC7A20H_MODE_NORMAL;
+        cfg.hpf = SC7A20H_HPF_MED;
+        cfg.axis_mask = SC7A20H_AXIS_XYZ;
+        const sc7a20h_click_ths_t ths =
+            next == 1 ? SC7A20H_CLICK_SOFT : (next == 3 ? SC7A20H_CLICK_FIRM : SC7A20H_CLICK_NORMAL);
+        if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK &&
+            sc7a20h_click_config(accelerometer, SC7A20H_AXIS_XYZ, ths) == ESP_OK) {
+            sc7a20h_click_src_t dummy{};
+            (void)sc7a20h_click_read(accelerometer, &dummy);
+            double_tap_level = next;
+        } else {
+            (void)sc7a20h_power_down(accelerometer);
+            double_tap_level = 0;
+        }
+    }
+    xSemaphoreGive(touch_lock);
+}
+
 bool sleep(std::string& error, bool& entered_sleep) {
     entered_sleep = false;
     error.clear();
@@ -1035,6 +1109,9 @@ bool sleep(std::string& error, bool& entered_sleep) {
                       auto_power_off_minutes, battery_state.millivolts,
                       battery_state.percent, battery_state.charging ? 1 : 0);
         append_sleep_diag_log("SLEEP_ENTER", line);
+    }
+    if (double_tap_level > 0 && accelerometer) {
+        set_double_tap_mode(0);
     }
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (!suspend_sleep_io_locked(false, error)) {

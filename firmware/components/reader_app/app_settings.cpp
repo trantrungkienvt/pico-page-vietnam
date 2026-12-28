@@ -572,7 +572,7 @@ void ReaderApp::Impl::draw_settings() {
         (wifi.rfind("Wi-Fi", 0) == 0 || wifi.rfind(tr("设备热点"), 0) == 0 ? wifi : "Wi-Fi " + wifi) + " · " +
         (std::time(nullptr) >= provision::clock_floor ? tr("时间已校准") : tr("时间未校准")));
     row(SyncSettings, tr("KOReader 同步"), configured ? server_name(account) + " · " + account.username : tr("未配置"));
-    row(ControlsSettings, "Controls & Touch", "K1/K2/K3 keys · 3x3 touch");
+    row(ControlsSettings, "Controls & Touch", "Keys · Power · Double-Tap · 3x3");
     const std::string sb_summary = values.fullscreen_reading
         ? "Off (Fullscreen reading)"
         : std::string(values.header_mode == "book" ? "Book" : values.header_mode == "chapter" ? "Chapter" : "No header") +
@@ -656,19 +656,27 @@ void ReaderApp::Impl::draw_language_settings() {
 }
 
 bool ReaderApp::Impl::save_controls_settings(const ReaderSettings& values) {
+    auto sanitized = values;
+    sanitized.touch_zones[1] = "tools";
     if (!card_available) {
-        settings.key_k1 = values.key_k1;
-        settings.key_k2 = values.key_k2;
-        settings.key_k3 = values.key_k3;
-        settings.touch_zones = values.touch_zones;
+        settings.key_k1 = sanitized.key_k1;
+        settings.key_k2 = sanitized.key_k2;
+        settings.key_k3 = sanitized.key_k3;
+        settings.power_button_reading = sanitized.power_button_reading;
+        settings.double_tap_action = sanitized.double_tap_action;
+        settings.double_tap_sensitivity = sanitized.double_tap_sensitivity;
+        settings.touch_zones = sanitized.touch_zones;
         return true;
     }
     const auto snapshot = store.settings_snapshot();
     auto next = snapshot.config.settings;
-    next.key_k1 = values.key_k1;
-    next.key_k2 = values.key_k2;
-    next.key_k3 = values.key_k3;
-    next.touch_zones = values.touch_zones;
+    next.key_k1 = sanitized.key_k1;
+    next.key_k2 = sanitized.key_k2;
+    next.key_k3 = sanitized.key_k3;
+    next.power_button_reading = sanitized.power_button_reading;
+    next.double_tap_action = sanitized.double_tap_action;
+    next.double_tap_sensitivity = sanitized.double_tap_sensitivity;
+    next.touch_zones = sanitized.touch_zones;
     std::string detail;
     if (store.apply_settings(snapshot, next, false, detail) != StoreStatus::Ok) {
         message = "Could not save control settings.";
@@ -677,6 +685,9 @@ bool ReaderApp::Impl::save_controls_settings(const ReaderSettings& values) {
     settings.key_k1 = next.key_k1;
     settings.key_k2 = next.key_k2;
     settings.key_k3 = next.key_k3;
+    settings.power_button_reading = next.power_button_reading;
+    settings.double_tap_action = next.double_tap_action;
+    settings.double_tap_sensitivity = next.double_tap_sensitivity;
     settings.touch_zones = next.touch_zones;
     return true;
 }
@@ -696,26 +707,58 @@ void ReaderApp::Impl::draw_controls_settings() {
         if (a == "frontlight") return "Frontlight";
         return "Next";
     };
+    const auto power_label = [](const std::string& a) -> const char* {
+        if (a == "next") return "Next Page";
+        if (a == "prev") return "Prev Page";
+        return "Sleep (Default)";
+    };
+    const auto dtap_label = [](const std::string& a) -> const char* {
+        if (a == "next") return "Next Page";
+        if (a == "prev") return "Prev Page";
+        return "None";
+    };
+    const auto sens_label = [](const std::string& a) -> const char* {
+        if (a == "soft") return "Soft";
+        if (a == "firm") return "Firm";
+        return "Normal";
+    };
+
     const auto key_card = [&](int id, const char* name, const std::string& act, int x, int y, int w, int h) {
         const bool is_tools = act == "tools";
         if (is_tools) canvas.fill_rect(x, y, w, h, 13);
         outline(x, y, w, h, 2, 1);
-        center_font(ui, name, x, top_for_middle(ui, 19, y + 24), w, 19, 3, false);
-        center_font(ui_bold, action_label(act), x, top_for_middle(ui_bold, 24, y + 54), w, 24, 1, false);
+        center_font(ui, name, x, top_for_middle(ui, 17, y + 21), w, 17, 3, false);
+        center_font(ui_bold, std::string(action_label(act)) + " ▾", x, top_for_middle(ui_bold, 22, y + 48), w, 22, 1, false);
         hits.push_back({x, y, w, h, id});
     };
 
-    text(ui, "BOTTOM TOUCH KEYS (READING)", 24, 104, 19, 636, 3, false);
-    key_card(ControlKeyK1, "K1 (Left)",   settings.key_k1, 24,  136, 204, 84);
-    key_card(ControlKeyK2, "K2 (Center)", settings.key_k2, 240, 136, 204, 84);
-    key_card(ControlKeyK3, "K3 (Right)",  settings.key_k3, 456, 136, 204, 84);
+    const auto ctrl_row = [&](int id, const char* label, const char* value, int y, bool dimmed = false) {
+        const int mid = y + 32;
+        const std::uint8_t ink = dimmed ? 6 : 1;
+        text(ui, label, 24, top_for_middle(ui, 22, mid), 22, 370, ink, false);
+        const std::string shown = std::string(value) + " ›";
+        const int vw = std::min(250, text_width(ui_bold, shown, 21));
+        text(ui_bold, shown, 660 - vw, top_for_middle(ui_bold, 21, mid), 21, vw + 2, ink, false);
+        canvas.fill_rect(24, y + 62, 636, 2, 9);
+        hits.push_back({24, y, 636, 64, id});
+    };
 
-    text(ui, "READING TAP ZONES · TAP ANY CELL TO CYCLE", 24, 250, 19, 636, 3, false);
-    constexpr int gx = 24, gy = 282, gw = 636, gh = 516;
+    text(ui, "HARDWARE KEYS & GESTURES (READING)", 24, 96, 18, 636, 3, false);
+    key_card(ControlKeyK1, "K1 (Left)",   settings.key_k1, 24,  122, 204, 70);
+    key_card(ControlKeyK2, "K2 (Center)", settings.key_k2, 240, 122, 204, 70);
+    key_card(ControlKeyK3, "K3 (Right)",  settings.key_k3, 456, 122, 204, 70);
+
+    ctrl_row(ControlPowerButton, "Power Button (Reading)", power_label(settings.power_button_reading), 202);
+    ctrl_row(ControlDoubleTapAction, "Double-Tap Body", dtap_label(settings.double_tap_action), 266);
+    ctrl_row(ControlDoubleTapSensitivity, "Double-Tap Sensitivity", sens_label(settings.double_tap_sensitivity), 330,
+             settings.double_tap_action == "none");
+
+    text(ui, "READING TAP ZONES · TAP ANY CELL TO SELECT", 24, 412, 18, 636, 3, false);
+    constexpr int gx = 24, gy = 440, gw = 636, gh = 516;
     static constexpr const char* kZoneNames[9] = {
-        "TOP-LEFT", "TOP-MID", "TOP-RIGHT",
-        "MID-LEFT", "CENTER",  "MID-RIGHT",
-        "BOT-LEFT", "BOT-MID", "BOT-RIGHT",
+        "TOP-LEFT", "TOP-MID (FIXED)", "TOP-RIGHT",
+        "MID-LEFT", "CENTER",          "MID-RIGHT",
+        "BOT-LEFT", "BOT-MID",         "BOT-RIGHT",
     };
     for (int r = 0; r < 3; ++r) {
         for (int c = 0; c < 3; ++c) {
@@ -724,11 +767,12 @@ void ReaderApp::Impl::draw_controls_settings() {
             const int cy = gy + gh * r / 3;
             const int cw = gw * (c + 1) / 3 - gw * c / 3;
             const int ch = gh * (r + 1) / 3 - gh * r / 3;
-            const auto& act = settings.touch_zones[static_cast<std::size_t>(idx)];
+            const std::string act = idx == 1 ? std::string("tools") : settings.touch_zones[static_cast<std::size_t>(idx)];
             const bool is_tools = act == "tools";
             if (is_tools) canvas.fill_rect(cx + 2, cy + 2, cw - 3, ch - 3, 13);
-            center_font(ui, kZoneNames[idx], cx, top_for_middle(ui, 16, cy + ch / 2 - 18), cw, 16, 4, false);
-            center_font(ui_bold, action_label(act), cx, top_for_middle(ui_bold, 24, cy + ch / 2 + 12), cw, 24, 1, false);
+            center_font(ui, kZoneNames[idx], cx, top_for_middle(ui, 15, cy + ch / 2 - 18), cw, 15, 4, false);
+            const std::string lbl = idx == 1 ? std::string("Tools") : (std::string(action_label(act)) + " ▾");
+            center_font(ui_bold, lbl, cx, top_for_middle(ui_bold, 22, cy + ch / 2 + 12), cw, 22, 1, false);
             hits.push_back({cx, cy, cw, ch, ControlTouchZone0 + idx});
         }
     }
@@ -740,8 +784,80 @@ void ReaderApp::Impl::draw_controls_settings() {
     }
     outline(gx, gy, gw, gh, 2, 1);
 
-    button(ControlResetDefaults, "Reset Controls to Defaults", 24, 834, 636, 76, false, 24, false);
+    button(ControlResetDefaults, "Reset Controls to Defaults", 24, 984, 636, 76, false, 24, false);
     if (!message.empty()) footer_bar(message);
+
+    if (controls_dropdown != 0) {
+        struct DropOpt { const char* val; const char* lbl; };
+        std::vector<DropOpt> opts;
+        std::string title;
+        std::string cur;
+        static const std::vector<DropOpt> kActionOpts = {
+            {"next", "Next Page"},
+            {"prev", "Previous Page"},
+            {"tools", "Toolbar"},
+            {"refresh", "Full Refresh"},
+            {"library", "Library"},
+            {"none", "None"},
+        };
+        if (controls_dropdown == ControlKeyK1) {
+            title = "K1 (Left Key)"; cur = settings.key_k1; opts = kActionOpts;
+        } else if (controls_dropdown == ControlKeyK2) {
+            title = "K2 (Center Key)"; cur = settings.key_k2; opts = kActionOpts;
+        } else if (controls_dropdown == ControlKeyK3) {
+            title = "K3 (Right Key)"; cur = settings.key_k3; opts = kActionOpts;
+        } else if (controls_dropdown == ControlPowerButton) {
+            title = "Power Button (Reading)"; cur = settings.power_button_reading;
+            opts = {{"sleep", "Sleep (Default)"}, {"next", "Next Page (<0.45s)"}, {"prev", "Prev Page (<0.45s)"}};
+        } else if (controls_dropdown == ControlDoubleTapAction) {
+            title = "Double-Tap Body"; cur = settings.double_tap_action;
+            opts = {{"none", "None (Off)"}, {"next", "Next Page"}, {"prev", "Previous Page"}};
+        } else if (controls_dropdown == ControlDoubleTapSensitivity) {
+            title = "Double-Tap Sensitivity"; cur = settings.double_tap_sensitivity;
+            opts = {{"soft", "Soft (Light tap)"}, {"normal", "Normal (Default)"}, {"firm", "Firm (Strong tap)"}};
+        } else if (controls_dropdown >= ControlTouchZone0 && controls_dropdown <= ControlTouchZone8) {
+            const int z = controls_dropdown - ControlTouchZone0;
+            if (z != 1) {
+                title = std::string("Tap Zone · ") + kZoneNames[z];
+                cur = settings.touch_zones[static_cast<std::size_t>(z)];
+                opts = kActionOpts;
+            }
+        }
+        if (!opts.empty()) {
+            hits.clear();
+            constexpr int mx = 62, mw = 560, hdr_h = 74, opt_h = 72, pad_b = 14;
+            const int mh = hdr_h + static_cast<int>(opts.size()) * opt_h + pad_b;
+            const int my = std::max(120, (1216 - mh) / 2);
+            canvas.fill_rect(mx, my, mw, mh, 15);
+            outline(mx, my, mw, mh, 3, 1);
+            text(ui_bold, title, mx + 24, top_for_middle(ui_bold, 25, my + hdr_h / 2), 25, mw - 96, 1, false);
+            const int xcx = mx + mw - 36, xcy = my + hdr_h / 2;
+            canvas.line(xcx - 9, xcy - 9, xcx + 9, xcy + 9, 1, 2);
+            canvas.line(xcx - 9, xcy + 9, xcx + 9, xcy - 9, 1, 2);
+            hits.push_back({mx + mw - 72, my, 72, hdr_h, ControlsDropdownClose});
+            canvas.fill_rect(mx, my + hdr_h - 2, mw, 2, 1);
+            int oy = my + hdr_h;
+            for (std::size_t i = 0; i < opts.size(); ++i) {
+                const bool active = cur == opts[i].val;
+                if (active) canvas.fill_rect(mx + 12, oy + 6, mw - 24, opt_h - 12, 1);
+                text(active ? ui_bold : ui, opts[i].lbl, mx + 28,
+                     top_for_middle(active ? ui_bold : ui, 23, oy + opt_h / 2),
+                     23, mw - 96, active ? 15 : 1, false);
+                if (active) {
+                    const int ckx = mx + mw - 42, cky = oy + opt_h / 2;
+                    canvas.line(ckx - 8, cky, ckx - 2, cky + 6, 15, 3);
+                    canvas.line(ckx - 2, cky + 6, ckx + 10, cky - 7, 15, 3);
+                }
+                if (!active && i + 1 < opts.size()) canvas.fill_rect(mx + 20, oy + opt_h - 1, mw - 40, 1, 9);
+                hits.push_back({mx, oy, mw, opt_h, ControlsDropdownOptionBase + static_cast<int>(i)});
+                oy += opt_h;
+            }
+            hits.push_back({0, 0, 684, my, ControlsDropdownClose});
+            hits.push_back({0, my + mh, 684, 1216 - (my + mh), ControlsDropdownClose});
+            hits.push_back({0, my, mx, mh, ControlsDropdownClose});
+            hits.push_back({mx + mw, my, 684 - (mx + mw), mh, ControlsDropdownClose});
+        }
+    }
 }
 
 bool ReaderApp::Impl::save_status_bar_settings(const ReaderSettings& values) {

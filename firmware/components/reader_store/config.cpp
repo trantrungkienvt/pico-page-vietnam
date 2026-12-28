@@ -89,7 +89,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         !allowed_fields(toml_get(table, "network"), {"wifi_enabled"}, "network", diagnostic) ||
         !allowed_fields(toml_get(table, "power"), {"auto_sleep_minutes", "auto_power_off_minutes", "sleep_screen", "sleep_image", "sleep_overlay", "collage_mode", "collage_style", "collage_title"}, "power", diagnostic) ||
      !allowed_fields(toml_get(table, "frontlight"), {"enabled", "brightness", "warmth"}, "frontlight", diagnostic) ||
-     !allowed_fields(toml_get(table, "controls"), {"key_k1", "key_k2", "key_k3", "touch_zones"}, "controls", diagnostic) ||
+     !allowed_fields(toml_get(table, "controls"), {"key_k1", "key_k2", "key_k3", "power_button_reading", "double_tap_action", "double_tap_sensitivity", "touch_zones"}, "controls", diagnostic) ||
      !allowed_fields(toml_get(table, "status_bar"), {"header_mode", "header_clock", "footer_position", "footer_battery", "progress_bar", "progress_bar_thickness"}, "status_bar", diagnostic)) return false;
 
     auto value = toml_seek(table, "system.language");
@@ -382,34 +382,57 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
         settings.frontlight_warmth = static_cast<int>(value.u.int64);
     }
     const auto valid_zone_action = [](const std::string& a) {
-        return a == "next" || a == "prev" || a == "refresh" || a == "tools";
+        return a == "next" || a == "prev" || a == "refresh" || a == "tools" || a == "library" || a == "none";
     };
     const auto valid_key_action = [&](const std::string& a) {
-        return valid_zone_action(a) || a == "none";
+        return valid_zone_action(a);
     };
     value = toml_seek(table, "controls.key_k1");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k1";
-        diagnostic.detail = "expected next, prev, refresh, tools or none";
+        diagnostic.detail = "expected next, prev, refresh, tools, library or none";
         if (!string_value(value, settings.key_k1) || !valid_key_action(settings.key_k1)) return false;
     }
     value = toml_seek(table, "controls.key_k2");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k2";
         diagnostic.detail = "expected next, prev, refresh, tools, library or none";
-        if (!string_value(value, settings.key_k2) ||
-            (!valid_key_action(settings.key_k2) && settings.key_k2 != "library")) return false;
+        if (!string_value(value, settings.key_k2) || !valid_key_action(settings.key_k2)) return false;
     }
     value = toml_seek(table, "controls.key_k3");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.key_k3";
-        diagnostic.detail = "expected next, prev, refresh, tools or none";
+        diagnostic.detail = "expected next, prev, refresh, tools, library or none";
         if (!string_value(value, settings.key_k3) || !valid_key_action(settings.key_k3)) return false;
+    }
+    value = toml_seek(table, "controls.power_button_reading");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "controls.power_button_reading";
+        diagnostic.detail = "expected sleep, next or prev";
+        if (!string_value(value, settings.power_button_reading) ||
+            (settings.power_button_reading != "sleep" && settings.power_button_reading != "next" &&
+             settings.power_button_reading != "prev")) return false;
+    }
+    value = toml_seek(table, "controls.double_tap_action");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "controls.double_tap_action";
+        diagnostic.detail = "expected none, next or prev";
+        if (!string_value(value, settings.double_tap_action) ||
+            (settings.double_tap_action != "none" && settings.double_tap_action != "next" &&
+             settings.double_tap_action != "prev")) return false;
+    }
+    value = toml_seek(table, "controls.double_tap_sensitivity");
+    if (value.type != TOML_UNKNOWN) {
+        diagnostic.field = "controls.double_tap_sensitivity";
+        diagnostic.detail = "expected soft, normal or firm";
+        if (!string_value(value, settings.double_tap_sensitivity) ||
+            (settings.double_tap_sensitivity != "soft" && settings.double_tap_sensitivity != "normal" &&
+             settings.double_tap_sensitivity != "firm")) return false;
     }
     value = toml_seek(table, "controls.touch_zones");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.touch_zones";
-        diagnostic.detail = "expected 9 comma-separated actions (next, prev, refresh, tools)";
+        diagnostic.detail = "expected 9 comma-separated actions (next, prev, refresh, tools, library, none)";
         std::string raw;
         if (!string_value(value, raw)) return false;
         std::array<std::string, 9> parsed{};
@@ -423,6 +446,7 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
             pos = comma + 1;
         }
         if (idx != 9 || raw.find(',', pos) != std::string::npos) return false;
+        parsed[1] = "tools";
         settings.touch_zones = std::move(parsed);
     }
     value = toml_seek(table, "status_bar.header_mode");
@@ -645,6 +669,9 @@ SettingValues setting_values(const ReaderSettings& values, bool global = false) 
         fields.emplace_back("controls.key_k1", quoted(values.key_k1));
         fields.emplace_back("controls.key_k2", quoted(values.key_k2));
         fields.emplace_back("controls.key_k3", quoted(values.key_k3));
+        fields.emplace_back("controls.power_button_reading", quoted(values.power_button_reading));
+        fields.emplace_back("controls.double_tap_action", quoted(values.double_tap_action));
+        fields.emplace_back("controls.double_tap_sensitivity", quoted(values.double_tap_sensitivity));
         std::string zones;
         for (std::size_t i = 0; i < values.touch_zones.size(); ++i) {
             if (i) zones += ',';

@@ -811,6 +811,9 @@ void pico_page::runtime::run() {
         return true;
     };
     for (;;) {
+        const bool in_reading = app->view() == pico_page::View::Reading && !sleep_requested && !usb_mode;
+        pico_page::platform::set_power_button_turn_mode(in_reading && app->power_button_reading() != "sleep");
+        pico_page::platform::set_double_tap_mode(in_reading ? app->double_tap_sensitivity_level() : 0);
         app->record_clock_sync(platform::take_clock_sync());
         app->poll_background(!sleep_requested && !resume_input.active() && (physical_source || pico_page::platform::input_waiting_before(
             std::numeric_limits<std::int64_t>::max())));
@@ -1147,6 +1150,14 @@ void pico_page::runtime::run() {
                 if (!app->show_power_menu()) app->power_unavailable("请先结束当前任务，再关机或重启。");
                 if (sleep_recovery && app->power_menu_pending()) resume_input.begin();
             } else app->power_unavailable(usb_mode ? "请先弹出设备并结束 USB 传输。" : "请先结束网络或传输任务。");
+            present(*app);
+        } else if (event.kind == EventKind::PowerTurn) {
+            last_activity = esp_timer_get_time();
+            app->trigger_power_turn();
+            present(*app);
+        } else if (event.kind == EventKind::DoubleTap) {
+            last_activity = esp_timer_get_time();
+            app->trigger_double_tap();
             present(*app);
         } else if (event.kind == EventKind::Power) {
             if (usb_mode || app->view() == pico_page::View::PowerMenu || app->view() == pico_page::View::PowerOff ||

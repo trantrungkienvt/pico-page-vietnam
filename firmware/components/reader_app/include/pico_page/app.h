@@ -240,6 +240,10 @@ class ReaderApp {
     int auto_sleep_minutes() const;
     /** Staged auto power-off minutes during sleep; 0 disables. */
     int auto_power_off_minutes() const;
+    std::string power_button_reading() const;
+    int double_tap_sensitivity_level() const;
+    void trigger_power_turn();
+    void trigger_double_tap();
     i18n::Language language() const;
     /** Reloads global settings when idle; uses the admitted network state, and rejects access during a bookmark commit. */
     bool wifi_enabled() const;

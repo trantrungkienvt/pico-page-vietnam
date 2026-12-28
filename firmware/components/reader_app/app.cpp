@@ -434,6 +434,27 @@ int ReaderApp::auto_sleep_minutes() const {
 int ReaderApp::auto_power_off_minutes() const {
     return impl_->settings.auto_power_off_minutes;
 }
+std::string ReaderApp::power_button_reading() const {
+    return impl_->settings.power_button_reading;
+}
+int ReaderApp::double_tap_sensitivity_level() const {
+    if (impl_->settings.double_tap_action == "none") return 0;
+    if (impl_->settings.double_tap_sensitivity == "soft") return 1;
+    if (impl_->settings.double_tap_sensitivity == "firm") return 3;
+    return 2;
+}
+void ReaderApp::trigger_power_turn() {
+    if (impl_->view != View::Reading || impl_->display.busy() || impl_->content_loading || impl_->image_viewing) return;
+    if (impl_->settings.power_button_reading == "next" || impl_->settings.power_button_reading == "prev") {
+        impl_->execute_reading_action(impl_->settings.power_button_reading, PageTurnOrigin::Middle);
+    }
+}
+void ReaderApp::trigger_double_tap() {
+    if (impl_->view != View::Reading || impl_->display.busy() || impl_->content_loading || impl_->image_viewing) return;
+    if (impl_->settings.double_tap_action == "next" || impl_->settings.double_tap_action == "prev") {
+        impl_->execute_reading_action(impl_->settings.double_tap_action, PageTurnOrigin::Middle);
+    }
+}
 UsbTransferAction ReaderApp::take_usb_transfer_action() {
     if (impl_->display.busy()) return UsbTransferAction::None;
     if (impl_->usb_action == UsbTransferAction::Start) {

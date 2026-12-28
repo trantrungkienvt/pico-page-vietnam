@@ -31,6 +31,10 @@ Battery battery();
  */
 /** Sets the staged auto power-off delay during sleep in minutes (0 disables auto power-off). */
 void set_auto_power_off_minutes(int minutes);
+/** Enables power-button short-press (<450ms) page-turn mode while reading. */
+void set_power_button_turn_mode(bool enabled);
+/** Configures SC7A20H hardware double-tap detection while reading (0=off, 1=soft, 2=normal, 3=firm). */
+void set_double_tap_mode(int sensitivity);
 
 bool sleep(std::string& error, bool& entered_sleep);
 

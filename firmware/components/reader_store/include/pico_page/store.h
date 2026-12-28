@@ -142,14 +142,17 @@ struct ReaderSettings {
     bool dark_mode = false;  // Global only; inverted dark reading/UI mode.
     bool anti_aliasing = true;  // Global only; true = smooth 16-gray text, false = crisp 1-bit fast MODE_DU for text pages.
     int ui_scale = 100;  // Global only; UI font scale percentage (100, 110, 120, 130).
-    std::string key_k1 = "prev";     // Global only: prev, next, refresh or tools (K1 capacitive key, like Left Pill).
-    std::string key_k2 = "refresh";  // Global only: refresh, library, tools, next or prev (K2 capacitive key, like Orange Dot).
-    std::string key_k3 = "next";     // Global only: next, prev, refresh or tools (K3 capacitive key, like Right Pill).
+    std::string key_k1 = "prev";     // Global only: prev, next, refresh, tools, library or none.
+    std::string key_k2 = "refresh";  // Global only: refresh, library, tools, next, prev or none.
+    std::string key_k3 = "next";     // Global only: next, prev, refresh, tools, library or none.
+    std::string power_button_reading = "sleep";      // Global only: sleep, next, prev.
+    std::string double_tap_action = "none";          // Global only: none, next, prev.
+    std::string double_tap_sensitivity = "normal";   // Global only: soft, normal, firm.
     std::array<std::string, 9> touch_zones = {
         "next", "tools", "next",
         "next", "next",  "next",
         "next", "next",  "next",
-    };  // Global only; 3x3 reading tap grid (next, prev, refresh or tools).
+    };  // Global only; 3x3 reading tap grid (next, prev, refresh, tools, library or none; index 1 fixed to tools).
     std::string header_mode = "chapter";            // Global only: none, book, chapter.
     std::string header_clock = "right";             // Global only: none, right, left.
     std::string footer_position = "pages_percent";  // Global only: pages_percent, pages, percent, chapters, chapter_name, none.

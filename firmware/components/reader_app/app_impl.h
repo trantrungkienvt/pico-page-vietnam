@@ -176,6 +176,7 @@ enum Control {
     ContentsToc,
     ContentsBookmarks,
     ControlsSettings, ControlKeyK1, ControlKeyK2, ControlKeyK3, ControlResetDefaults,
+    ControlPowerButton, ControlDoubleTapAction, ControlDoubleTapSensitivity,
     ControlTouchZone0, ControlTouchZone1, ControlTouchZone2,
     ControlTouchZone3, ControlTouchZone4, ControlTouchZone5,
     ControlTouchZone6, ControlTouchZone7, ControlTouchZone8,
@@ -231,6 +232,7 @@ enum Control {
     DownloadFontsGetBase = 60100, DownloadFontsFallbackBase = 60200, DownloadFontsDeleteBase = 60300,
     LibraryJump = 60450, LibraryJumpClose, LibraryJumpPageBase = 60500,
     StatusBarDropdownClose = 62000, StatusBarDropdownOptionBase = 62010,
+    ControlsDropdownClose = 62030, ControlsDropdownOptionBase = 62040,
     UsageDayPrev = 62104, UsageDayNext,
     UsageHourBase = 62120
 };
@@ -3547,6 +3549,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     void draw_settings();
     void draw_language_settings();
     void draw_controls_settings();
+    int controls_dropdown = 0;
     bool save_controls_settings(const ReaderSettings& values);
     int status_bar_dropdown = 0;
     void draw_status_bar_settings();
