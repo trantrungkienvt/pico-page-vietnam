@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "channel": "beta",
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "2.2.0-beta.3",
-  "published_at": "2026-12-28",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.3-read_pico.bin",
-  "size": 3554320,
-  "sha256": "8784e9fda1aac5884c1eee699a19d1621fae7b3465193b08ffcc149e868df292",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+    "manifest":  2,
+    "channel":  "beta",
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "2.2.0-beta.3",
+    "published_at":  "2026-12-28",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.3-read_pico.bin",
+    "size":  3554320,
+    "sha256":  "8784e9fda1aac5884c1eee699a19d1621fae7b3465193b08ffcc149e868df292",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "v2.2.0-beta.3 (tổng hợp beta.1–beta.3): Nút Power lật trang (\u003c0.45s lật, 0.5-1.5s ngủ, \u003e=1.5s menu nguồn); Gõ đúp thân máy lật trang (SC7A20H + 3 mức độ nhạy); Controls \u0026 Touch dạng drop list + thêm None (Top-Mid cố định Tools); Sửa lỗi chạm Battery \u0026 UI Font Scale; UI Font Scale 1.0x-1.3x; Mục Battery ngoài Settings + sleep_diag.log."
 }
