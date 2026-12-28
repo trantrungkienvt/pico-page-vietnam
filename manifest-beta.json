@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "channel": "beta",
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "2.2.0-beta.12",
-  "published_at": "2026-12-28",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.12-read_pico.bin",
-  "size": 3554944,
-  "sha256": "486c3a69d58cfb6113ea7d0ecb7f9029665930eba18e2d744e756888fc5b3864",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+    "manifest":  2,
+    "channel":  "beta",
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "2.2.0-beta.12",
+    "published_at":  "2026-12-28",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-beta.12-read_pico.bin",
+    "size":  3554944,
+    "sha256":  "486c3a69d58cfb6113ea7d0ecb7f9029665930eba18e2d744e756888fc5b3864",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "UI Font Scale · Mục Battery Usage · Controls \u0026 Touch dạng Drop List · Gõ đúp mặt lưng lật trang (Double-Tap Back) · Nút Power lật trang khi đọc (Power Button (Reading))."
 }
