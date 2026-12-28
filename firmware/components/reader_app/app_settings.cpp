@@ -749,7 +749,7 @@ void ReaderApp::Impl::draw_controls_settings() {
     key_card(ControlKeyK3, "K3 (Right)",  settings.key_k3, 456, 122, 204, 70);
 
     ctrl_row(ControlPowerButton, "Power Button (Reading)", power_label(settings.power_button_reading), 202);
-    ctrl_row(ControlDoubleTapAction, "Double-Tap Body", dtap_label(settings.double_tap_action), 266);
+    ctrl_row(ControlDoubleTapAction, "Double-Tap Back", dtap_label(settings.double_tap_action), 266);
     ctrl_row(ControlDoubleTapSensitivity, "Double-Tap Sensitivity", sens_label(settings.double_tap_sensitivity), 330,
              settings.double_tap_action == "none");
 
@@ -810,7 +810,7 @@ void ReaderApp::Impl::draw_controls_settings() {
             title = "Power Button (Reading)"; cur = settings.power_button_reading;
             opts = {{"sleep", "Sleep (Default)"}, {"next", "Next Page (<0.45s)"}, {"prev", "Prev Page (<0.45s)"}};
         } else if (controls_dropdown == ControlDoubleTapAction) {
-            title = "Double-Tap Body"; cur = settings.double_tap_action;
+            title = "Double-Tap Back"; cur = settings.double_tap_action;
             opts = {{"none", "None (Off)"}, {"next", "Next Page"}, {"prev", "Previous Page"}};
         } else if (controls_dropdown == ControlDoubleTapSensitivity) {
             title = "Double-Tap Sensitivity"; cur = settings.double_tap_sensitivity;

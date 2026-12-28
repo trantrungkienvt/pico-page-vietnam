@@ -1021,13 +1021,13 @@ bool poll(Event& event, std::string& error) {
         }
         if (suppress_power && !(read_pico_pmu_get()->key_state & 1) && now >= power_ignore_until) suppress_power = false;
     }
-    if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 50'000) {
+    if (double_tap_level > 0 && accelerometer && now - last_accel_poll >= 20'000) {
         last_accel_poll = now;
         sc7a20h_click_src_t src{};
         const esp_err_t res = sc7a20h_click_read(accelerometer, &src);
         if (res == ESP_OK && src.count >= 2 && now >= double_tap_cooldown_until &&
-            now - last_touch_us >= 350'000) {
-            double_tap_cooldown_until = now + 500'000;
+            now - last_touch_us >= 300'000) {
+            double_tap_cooldown_until = now + 400'000;
             system_event(EventKind::DoubleTap, event);
             return true;
         }
@@ -1043,6 +1043,9 @@ bool poll(Event& event, std::string& error) {
 }
 
 void wait_for_input(std::uint32_t timeout_ms) {
+    if (double_tap_level > 0 || power_turn_mode) {
+        timeout_ms = std::min<std::uint32_t>(timeout_ms, 25);
+    }
     Event next;
     if (touch_events) xQueuePeek(touch_events, &next, pdMS_TO_TICKS(timeout_ms));
     else vTaskDelay(pdMS_TO_TICKS(timeout_ms));
@@ -1070,15 +1073,15 @@ void set_double_tap_mode(int sensitivity) {
         double_tap_level = 0;
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
-        cfg.odr = SC7A20H_ODR_200;
+        cfg.odr = SC7A20H_ODR_400;
         cfg.fs = SC7A20H_FS_4G;
         cfg.mode = SC7A20H_MODE_NORMAL;
         cfg.hpf = SC7A20H_HPF_MED;
-        cfg.axis_mask = SC7A20H_AXIS_XYZ;
+        cfg.axis_mask = SC7A20H_AXIS_Z;
         const sc7a20h_click_ths_t ths =
             next == 1 ? SC7A20H_CLICK_SOFT : (next == 3 ? SC7A20H_CLICK_FIRM : SC7A20H_CLICK_NORMAL);
         if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK &&
-            sc7a20h_click_config(accelerometer, SC7A20H_AXIS_XYZ, ths) == ESP_OK) {
+            sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths) == ESP_OK) {
             sc7a20h_click_src_t dummy{};
             (void)sc7a20h_click_read(accelerometer, &dummy);
             double_tap_level = next;
