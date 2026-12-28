@@ -75,6 +75,9 @@ std::int64_t power_key_down_us = 0;
 std::int64_t tap_first_us = 0;
 std::int64_t tap_rearm_us = 0;
 std::int64_t last_touch_us = 0;
+int acc_hist_count = 0;
+int acc_x1 = 0, acc_y1 = 0, acc_z1 = 0;
+int acc_x2 = 0, acc_y2 = 0, acc_z2 = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
 std::int64_t last_pmu_poll = 0;
@@ -557,22 +560,30 @@ void sample_touch(void*) {
         if (dt_lvl > 0 && accelerometer && !sample.touched && active.kind == EventKind::None) {
             sc7a20h_sample_t acc{};
             if (sc7a20h_read(accelerometer, &acc) == ESP_OK) {
-                const int ths_mg = dt_lvl == 1 ? 110 : (dt_lvl == 3 ? 380 : 220);
-                const int ax = std::abs(acc.x_mg);
-                const int ay = std::abs(acc.y_mg);
-                const int az = std::abs(acc.z_mg);
-                if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
-                    az >= ths_mg && az * 2 >= ax + ay) {
-                    if (tap_first_us > 0 && (now - tap_first_us) <= 450'000) {
-                        tap_first_us = 0;
-                        tap_rearm_us = now + 200'000;
-                        Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
-                        (void)xQueueSend(touch_events, &dt_ev, 0);
-                    } else {
-                        tap_first_us = now;
-                        tap_rearm_us = now + 80'000;
+                if (acc_hist_count >= 2) {
+                    // 2nd-order difference (jerk) cancels gravity & slow hand shakes (~20x)
+                    // while amplifying crisp 5-15ms back-tap impulses by ~2x.
+                    const int jx = std::abs(acc.x_mg - 2 * acc_x1 + acc_x2);
+                    const int jy = std::abs(acc.y_mg - 2 * acc_y1 + acc_y2);
+                    const int jz = std::abs(acc.z_mg - 2 * acc_z1 + acc_z2);
+                    const int ths_mg = dt_lvl == 1 ? 140 : (dt_lvl == 3 ? 420 : 260);
+                    if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
+                        jz >= ths_mg && jz >= jx && jz >= jy) {
+                        if (tap_first_us > 0 && (now - tap_first_us) <= 420'000) {
+                            tap_first_us = 0;
+                            tap_rearm_us = now + 220'000;
+                            Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
+                            (void)xQueueSend(touch_events, &dt_ev, 0);
+                        } else {
+                            tap_first_us = now;
+                            tap_rearm_us = now + 80'000;
+                        }
                     }
+                } else {
+                    ++acc_hist_count;
                 }
+                acc_x2 = acc_x1; acc_y2 = acc_y1; acc_z2 = acc_z1;
+                acc_x1 = acc.x_mg; acc_y1 = acc.y_mg; acc_z1 = acc.z_mg;
             }
         }
         if (suppressed) {
@@ -1085,16 +1096,18 @@ void set_double_tap_mode(int sensitivity) {
         double_tap_level.store(0, std::memory_order_relaxed);
         tap_first_us = 0;
         tap_rearm_us = 0;
+        acc_hist_count = 0;
         (void)sc7a20h_power_down(accelerometer);
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
         cfg.odr = SC7A20H_ODR_200;
         cfg.fs = SC7A20H_FS_2G;
         cfg.mode = SC7A20H_MODE_NORMAL;
-        cfg.hpf = SC7A20H_HPF_FAST;
+        cfg.hpf = SC7A20H_HPF_OFF;
         cfg.axis_mask = SC7A20H_AXIS_XYZ;
         tap_first_us = 0;
         tap_rearm_us = esp_timer_get_time() + 150'000;
+        acc_hist_count = 0;
         if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK) {
             sc7a20h_sample_t dummy{};
             (void)sc7a20h_read(accelerometer, &dummy);
