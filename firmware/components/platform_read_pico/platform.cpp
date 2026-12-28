@@ -1040,7 +1040,15 @@ bool poll(Event& event, std::string& error) {
             }
             if (fire) {
                 last_single_tap_us = 0;
-                double_tap_cooldown_until = now + 120'000;
+                double_tap_cooldown_until = now + 80'000;
+                // Reset SC7A20H internal multi-click state machine so the next double-tap
+                // starts immediately from a clean state (identical to the first double-tap).
+                const auto ths = static_cast<sc7a20h_click_ths_t>(
+                    double_tap_level == 1 ? 0 : (double_tap_level == 3 ? 4 : 2));
+                (void)sc7a20h_click_config(accelerometer, 0, ths);
+                (void)sc7a20h_click_config(accelerometer, SC7A20H_AXIS_Z, ths);
+                sc7a20h_click_src_t dummy{};
+                (void)sc7a20h_click_read(accelerometer, &dummy);
                 system_event(EventKind::DoubleTap, event);
                 return true;
             }
