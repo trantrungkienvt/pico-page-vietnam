@@ -1292,7 +1292,7 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         controls_dropdown = 0;
         ReaderSettings next = settings;
         next.key_k1 = "prev";
-        next.key_k2 = "refresh";
+        next.key_k2 = "library";
         next.key_k3 = "next";
         next.power_button_reading = "sleep";
         next.double_tap_action = "none";

@@ -728,7 +728,7 @@ void ReaderApp::Impl::draw_controls_settings() {
         if (is_tools) canvas.fill_rect(x, y, w, h, 13);
         outline(x, y, w, h, 2, 1);
         center_font(ui, name, x, top_for_middle(ui, 17, y + 21), w, 17, 3, false);
-        center_font(ui_bold, std::string(action_label(act)) + " ▾", x, top_for_middle(ui_bold, 22, y + 48), w, 22, 1, false);
+        center_font(ui_bold, std::string(action_label(act)) + " ›", x, top_for_middle(ui_bold, 22, y + 48), w, 22, 1, false);
         hits.push_back({x, y, w, h, id});
     };
 
@@ -771,7 +771,7 @@ void ReaderApp::Impl::draw_controls_settings() {
             const bool is_tools = act == "tools";
             if (is_tools) canvas.fill_rect(cx + 2, cy + 2, cw - 3, ch - 3, 13);
             center_font(ui, kZoneNames[idx], cx, top_for_middle(ui, 15, cy + ch / 2 - 18), cw, 15, 4, false);
-            const std::string lbl = idx == 1 ? std::string("Tools") : (std::string(action_label(act)) + " ▾");
+            const std::string lbl = idx == 1 ? std::string("Tools") : (std::string(action_label(act)) + " ›");
             center_font(ui_bold, lbl, cx, top_for_middle(ui_bold, 22, cy + ch / 2 + 12), cw, 22, 1, false);
             hits.push_back({cx, cy, cw, ch, ControlTouchZone0 + idx});
         }

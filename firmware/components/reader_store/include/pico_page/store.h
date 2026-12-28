@@ -143,7 +143,7 @@ struct ReaderSettings {
     bool anti_aliasing = true;  // Global only; true = smooth 16-gray text, false = crisp 1-bit fast MODE_DU for text pages.
     int ui_scale = 100;  // Global only; UI font scale percentage (100, 110, 120, 130).
     std::string key_k1 = "prev";     // Global only: prev, next, refresh, tools, library or none.
-    std::string key_k2 = "refresh";  // Global only: refresh, library, tools, next, prev or none.
+    std::string key_k2 = "library";  // Global only: library, refresh, tools, next, prev or none.
     std::string key_k3 = "next";     // Global only: next, prev, refresh, tools, library or none.
     std::string power_button_reading = "sleep";      // Global only: sleep, next, prev.
     std::string double_tap_action = "none";          // Global only: none, next, prev.
