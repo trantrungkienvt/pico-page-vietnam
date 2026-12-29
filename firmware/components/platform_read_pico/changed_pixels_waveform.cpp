@@ -176,6 +176,44 @@ bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t
         }
     }
 
+    // 1b. Anti-AA-flicker pulse swap for white->gray text edges (15 -> 1..14):
+    // interleave 1-2 tail white pulses earlier into prefix black pulses (exact pulse count preserved)
+    // so anti-aliased strokes settle smoothly without briefly blooming pitch-black.
+    for (unsigned to = 1; to < 15; ++to) {
+        std::size_t first_white = kActiveMax;
+        int last_black = -1;
+        for (std::size_t f = 0; f < kActiveMax; ++f) {
+            const unsigned act = get_lut(destination, f, to, 15);
+            if (act == 2u && first_white == kActiveMax) first_white = f;
+            if (act == 1u) last_black = static_cast<int>(f);
+        }
+        if (last_black < 0 || first_white == kActiveMax) continue;
+        int prefix_black = 0, tail_white = 0;
+        for (std::size_t f = 0; f < first_white; ++f)
+            if (get_lut(destination, f, to, 15) == 1u) ++prefix_black;
+        for (std::size_t f = static_cast<std::size_t>(last_black + 1); f < kActiveMax; ++f)
+            if (get_lut(destination, f, to, 15) == 2u) ++tail_white;
+        const int moves = (tail_white >= 4 && prefix_black >= 6) ? 2 :
+                          (tail_white >= 2 && prefix_black >= 4) ? 1 : 0;
+        if (!moves) continue;
+        std::uint8_t orig[kActiveMax]{};
+        for (std::size_t f = 0; f < kActiveMax; ++f)
+            orig[f] = static_cast<std::uint8_t>(get_lut(destination, f, to, 15));
+        int rank = 0, moved = 0;
+        std::size_t white = static_cast<std::size_t>(last_black + 1);
+        int target = prefix_black - (moves == 2 ? 5 : 3);
+        for (std::size_t f = 0; f < first_white && moved < moves; ++f) {
+            if (orig[f] != 1u) continue;
+            if (rank++ != target) continue;
+            while (white < kActiveMax && orig[white] != 2u) ++white;
+            if (white == kActiveMax) break;
+            set_dst(f, to, 15, 2u);
+            set_dst(white++, to, 15, 1u);
+            ++moved;
+            target += 2;
+        }
+    }
+
     // 2. White targets (to == 15): strong erasure right-aligned to end at phase 23 (anti-kickback).
     for (unsigned from = 0; from < 15; ++from) {
         std::size_t du_w = 0;
