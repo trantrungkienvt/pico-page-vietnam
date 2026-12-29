@@ -1,16 +1,16 @@
 {
-    "manifest":  2,
-    "channel":  "beta",
-    "board":  "read_pico",
-    "layout":  "ota7",
-    "version":  "2.2.0",
-    "published_at":  "2026-12-29",
-    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.2.0-read_pico.bin",
-    "size":  3563104,
-    "sha256":  "10f32e0ea23bf826eecd594399bca27d4b4d3c32e9de7043406aaef29f7ff4c5",
-    "data_schema":  {
-                        "progress":  2,
-                        "config":  1
-                    },
-    "notes":  "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×) chỉnh cỡ chữ toàn giao diện.\n• Đưa Battery \u0026 Usage ra ngoài Settings chính \u0026 thêm sleep_diag.log theo dõi pin.\n• Controls \u0026 Touch dạng Drop List chọn nhanh, thêm tùy chọn None \u0026 Library, đặt K2 mặc định là Library.\n• Nút Power lật trang khi đọc (nhấn ngắn lật trang, giữ 0.45s ngủ, giữ 1.5s mở Power Menu).\n• Cử chỉ chuyển động lật trang (Motion Gesture): Gõ đúp mặt lưng (Quiet Valley + chống đặt xuống bàn) \u0026 Lắc cổ tay (Wrist Flick) với 3 mức độ nhạy.\n• Trang kết sách toàn màn hình (Finished · 100%) với bìa lớn, thống kê đọc \u0026 nút mở sách kế tiếp (Tên sách - Tác giả).\n• CSS EPUB Gói 1 (text-transform tiếng Việt, vh/vw, gạch ngang line-through, chỉ số dưới sub).\n• Library mặc định dạng Grid \u0026 canh giữa % tiến độ ở màn hình khóa Stack."
+  "manifest": 2,
+  "channel": "beta",
+  "board": "read_pico",
+  "layout": "ota7",
+  "version": "2.3.0-beta.1",
+  "published_at": "2026-12-29",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.1-read_pico.bin",
+  "size": 3566416,
+  "sha256": "da3a1be6d4ae8886855db2dfcc9727c3d065791227bcf2356ab1e66fb70ea577",
+  "data_schema": {
+    "progress": 2,
+    "config": 1
+  },
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
