@@ -1155,12 +1155,19 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     };
     if (clear) {
         if (text_dc_debt_frames >= 6) {
+            // Single fused DC-discharge clear cycle: 16..22 dark -> 13 white -> 3 hold
+            // (replaces epd_clear_checked so Full Refresh stays one crisp flash with active DC discharge).
             const EpdRect full_rect = epd_full_screen();
-            const int compensate = std::min(text_dc_debt_frames, 40);
-            for (int i = 0; i < compensate; ++i) epd_push_pixels(full_rect, 50, 0);
+            const int dark_phases = 10 + std::min(text_dc_debt_frames, 12);
+            for (int i = 0; i < dark_phases; ++i) epd_push_pixels(full_rect, 50, 0);
+            for (int i = 0; i < 13; ++i) epd_push_pixels(full_rect, 50, 1);
+            for (int i = 0; i < 3; ++i) epd_push_pixels(full_rect, 50, 2);
             text_dc_debt_frames = 0;
+            draw_result = EPD_DRAW_SUCCESS;
+        } else {
+            text_dc_debt_frames = 0;
+            draw_result = epd_clear_checked();
         }
-        draw_result = epd_clear_checked();
         if (draw_result == EPD_DRAW_SUCCESS)
             draw_result = epd_hl_update_screen_from_white(&display, MODE_GC16, status.temperature_c);
     } else if (pixel_table) {
