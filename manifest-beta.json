@@ -1,16 +1,16 @@
 {
-    "manifest":  2,
-    "channel":  "beta",
-    "board":  "read_pico",
-    "layout":  "ota7",
-    "version":  "2.3.0-beta.1",
-    "published_at":  "2026-12-29",
-    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.1-read_pico.bin",
-    "size":  3566416,
-    "sha256":  "da3a1be6d4ae8886855db2dfcc9727c3d065791227bcf2356ab1e66fb70ea577",
-    "data_schema":  {
-                        "progress":  2,
-                        "config":  1
-                    },
-    "notes":  "- Balanced 37 pha chuẩn hãng E0470 (cân bằng DC 100%, bỏ xóa 0-\u003e0, hết bóng mờ sau 15 trang)\n- Fast 34 pha (Gray8 30 pha + 4 pha đẩy trắng đuôi) \u0026 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa\n- Đệm lùi trang tức thì (prev_bitmap) \u0026 nâng mặc định Full Refresh Balanced lên 30 trang"
+  "manifest": 2,
+  "channel": "beta",
+  "board": "read_pico",
+  "layout": "ota7",
+  "version": "2.3.0-beta.2",
+  "published_at": "2026-12-29",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.2-read_pico.bin",
+  "size": 3567184,
+  "sha256": "9dcdd7d29e9afccfa8a5f2ef2602927e41debf8ac6f439b28cb1e83c6d73a1a9",
+  "data_schema": {
+    "progress": 2,
+    "config": 1
+  },
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
