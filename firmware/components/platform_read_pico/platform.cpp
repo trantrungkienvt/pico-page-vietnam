@@ -220,36 +220,28 @@ struct EqualizeBlackTable {
 DRAM_ATTR EqualizeBlackTable<E0470_GL16_FRAMES> equalize_black_gray16;
 DRAM_ATTR EqualizeBlackTable<E0470_GRAY8_GL16_FRAMES> equalize_black_gray8;
 
-struct CleanGl16Table {
-    static constexpr std::size_t max_phases = E0470_FULL_GL16_FRAMES;
-    std::uint8_t trimmed[max_phases][16][4]{};
-    std::uint8_t lut[max_phases * waveform_phase_bytes]{};
+template<std::size_t BasePhases, std::size_t ExtraWhite, int ModeType>
+struct TurnWaveformTable {
+    static constexpr std::size_t total_phases = BasePhases + ExtraWhite;
+    std::uint8_t lut[total_phases * waveform_phase_bytes]{};
     EpdWaveformPhases phases{};
     const EpdWaveformPhases* ranges[1]{&phases};
-    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode mode{static_cast<std::uint8_t>(ModeType), 1, ranges};
     const EpdWaveformMode* modes[1]{&mode};
     EpdWaveform table{1, 1, modes, nullptr};
     bool ready = false;
 
     const EpdWaveform* prepare(const EpdWaveform& source) {
         if (!ready) {
-            const auto* full = e0470_waveform_phases(&E0470_FULL_WAVEFORM, MODE_GL16);
-            if (source.num_temp_ranges != 1 || !full || !full->luts ||
-                full->phases > static_cast<int>(max_phases)) return nullptr;
-            constexpr e0470_trim_t trim{
-                .erase_max = 8,
-                .sat_cut = 7,
-                .white_sat_cut = 0,
-                .hold = 3,
-            };
-            const int trimmed_phases = e0470_waveform_trim(full, &trim, trimmed);
-            if (trimmed_phases <= 0 || trimmed_phases > static_cast<int>(max_phases)) return nullptr;
-            const auto bytes = static_cast<std::size_t>(trimmed_phases) * waveform_phase_bytes;
-            if (!build_clean_gl16_waveform(reinterpret_cast<const std::uint8_t*>(trimmed),
-                                           bytes, static_cast<std::size_t>(trimmed_phases),
-                                           lut, sizeof(lut))) return nullptr;
-            phases = *full;
-            phases.phases = trimmed_phases;
+            const auto* original = e0470_waveform_phases(&source, ModeType);
+            std::size_t out_phases = 0;
+            if (source.num_temp_ranges != 1 || !original || !original->luts ||
+                original->phases != static_cast<int>(BasePhases) ||
+                !build_turn_waveform(original->luts, BasePhases * waveform_phase_bytes,
+                                     BasePhases, ExtraWhite, lut, sizeof(lut), out_phases) ||
+                out_phases != total_phases) return nullptr;
+            phases = *original;
+            phases.phases = static_cast<int>(out_phases);
             phases.luts = lut;
             table.temp_intervals = source.temp_intervals;
             ready = true;
@@ -257,7 +249,12 @@ struct CleanGl16Table {
         return &table;
     }
 };
-DRAM_ATTR CleanGl16Table clean_gray16;
+// Balanced: vendor 37-phase E0470 GL16 (11/5/3, full DC balance) + 0->0 no-erase.
+DRAM_ATTR TurnWaveformTable<E0470_GL16_FRAMES, 0, MODE_GL16> turn_gray16;
+// Fast: vendor 30-phase Gray8 GL16 + 0->0 no-erase + 4 white-push phases (34 phases).
+DRAM_ATTR TurnWaveformTable<E0470_GRAY8_GL16_FRAMES, 4, MODE_GL16> turn_gray8;
+// 1-bit (Anti-aliasing Off): vendor 20-phase DU + 0->0 no-erase + 4 white-push phases (24 phases).
+DRAM_ATTR TurnWaveformTable<E0470_FULL_DU_FRAMES, 4, MODE_DU> turn_du;
 
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
@@ -1107,16 +1104,19 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     } else if (page_waveform == selected_effect && selected_effect != PageWaveform::Gray16) {
         draw_result = present_page_sweep(display, status.temperature_c, reverse_page_effect, page_turn_origin);
     } else if (page_waveform == PageWaveform::MonoDu) {
+        if (const auto* du = turn_du.prepare(E0470_WAVEFORM)) epd_hl_waveform(&display, du);
         if (region) draw_result = epd_hl_update_area(&display, MODE_DU, status.temperature_c,
                                                      EpdRect{region->x, region->y, region->width, region->height});
         else draw_result = epd_hl_update_screen_full(&display, MODE_DU, status.temperature_c);
+        epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else if (page_waveform == PageWaveform::Gray8) {
-        epd_hl_waveform(&display, &E0470_GRAY8_WAVEFORM);
+        const auto* fast = turn_gray8.prepare(E0470_GRAY8_WAVEFORM);
+        epd_hl_waveform(&display, fast ? fast : &E0470_GRAY8_WAVEFORM);
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else {
-        if (const auto* clean = clean_gray16.prepare(E0470_WAVEFORM)) {
-            epd_hl_waveform(&display, clean);
+        if (const auto* balanced = turn_gray16.prepare(E0470_WAVEFORM)) {
+            epd_hl_waveform(&display, balanced);
             draw_result = update();
             epd_hl_waveform(&display, &E0470_WAVEFORM);
         } else {

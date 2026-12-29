@@ -68,36 +68,52 @@ bool build_equalize_black_waveform(const std::uint8_t* source, std::size_t sourc
     return true;
 }
 
-bool build_clean_gl16_waveform(const std::uint8_t* source, std::size_t source_bytes,
-                               std::size_t phases,
-                               std::uint8_t* destination, std::size_t destination_bytes) {
-    if (!source || !destination || !phases || phases > source_bytes / waveform_phase_bytes ||
-        phases > destination_bytes / waveform_phase_bytes) return false;
-    const auto bytes = phases * waveform_phase_bytes;
+bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
+                         std::size_t phases, std::size_t extra_white_phases,
+                         std::uint8_t* destination, std::size_t destination_bytes,
+                         std::size_t& out_phases) {
+    out_phases = 0;
+    const std::size_t total = phases + extra_white_phases;
+    if (!source || !destination || !phases ||
+        phases > source_bytes / waveform_phase_bytes ||
+        total > destination_bytes / waveform_phase_bytes) return false;
+    const auto src_bytes = phases * waveform_phase_bytes;
+    const auto dst_bytes = total * waveform_phase_bytes;
     const auto src = reinterpret_cast<std::uintptr_t>(source);
     const auto dst = reinterpret_cast<std::uintptr_t>(destination);
-    if ((src <= dst ? dst - src : src - dst) < bytes) return false;
-    std::memcpy(destination, source, bytes);
-    constexpr unsigned to = 15;
-    constexpr std::size_t extra_white_phases = 6;
-    for (unsigned from = 0; from <= 9; ++from) {
-        const auto cell = to * 4 + from / 4;
-        const auto shift = 6 - 2 * (from % 4);
-        const auto mask = static_cast<std::uint8_t>(3u << shift);
-        std::size_t first_w = phases;
-        for (std::size_t phase = 0; phase < phases; ++phase) {
-            if (((destination[phase * waveform_phase_bytes + cell] >> shift) & 3u) == 2u) {
-                first_w = phase;
-                break;
-            }
+    if ((src <= dst ? dst - src : src - dst) < (src_bytes > dst_bytes ? src_bytes : dst_bytes)) return false;
+
+    // Detect trailing all-zero hold phases so any appended white phases sit before them.
+    std::size_t hold = 0;
+    while (hold < phases) {
+        const auto* row = source + (phases - 1 - hold) * waveform_phase_bytes;
+        bool nonzero = false;
+        for (std::size_t i = 0; i < waveform_phase_bytes; ++i) {
+            if (row[i] != 0) { nonzero = true; break; }
         }
-        if (first_w == phases || first_w <= 2) continue;
-        const std::size_t start = first_w > extra_white_phases + 2 ? first_w - extra_white_phases : 2;
-        for (std::size_t phase = start; phase < first_w; ++phase) {
-            auto& slot = destination[phase * waveform_phase_bytes + cell];
-            slot = static_cast<std::uint8_t>((slot & ~mask) | (2u << shift));
+        if (nonzero) break;
+        ++hold;
+    }
+    const std::size_t drive = phases - hold;
+    std::memcpy(destination, source, drive * waveform_phase_bytes);
+    if (extra_white_phases > 0) {
+        std::memset(destination + drive * waveform_phase_bytes, 0, extra_white_phases * waveform_phase_bytes);
+        for (std::size_t i = 0; i < extra_white_phases; ++i) {
+            // to == 15 occupies bytes [15*4 .. 15*4+3]; 0xAA = 0b10101010 (white push for all from 0..15).
+            std::memset(destination + (drive + i) * waveform_phase_bytes + 15 * 4, 0xAA, 4);
         }
     }
+    if (hold > 0) {
+        std::memcpy(destination + (drive + extra_white_phases) * waveform_phase_bytes,
+                    source + drive * waveform_phase_bytes,
+                    hold * waveform_phase_bytes);
+    }
+    // Equal black->black (to=0, from=0, bits 7:6 of byte 0): strip white-erase (2) pulses to avoid flicker.
+    for (std::size_t f = 0; f < drive; ++f) {
+        auto& cell = destination[f * waveform_phase_bytes];
+        if (((cell >> 6) & 3u) == 2u) cell &= static_cast<std::uint8_t>(~(3u << 6));
+    }
+    out_phases = total;
     return true;
 }
 }

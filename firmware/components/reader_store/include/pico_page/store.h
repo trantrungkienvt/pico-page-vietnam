@@ -116,7 +116,7 @@ struct ReaderSettings {
     bool reading_line_full = false;    // False = follow text width, true = full line width.
     bool txt_reflow = false;
     std::string refresh_preset = "balanced";
-    int balanced_full_refresh_pages = 15;
+    int balanced_full_refresh_pages = 30;
     int fast_full_refresh_pages = 15;
     static constexpr const char* default_library_root = "Books";
     std::vector<std::string> library_roots = {default_library_root};

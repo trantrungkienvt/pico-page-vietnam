@@ -668,11 +668,31 @@ bool ReaderApp::Impl::render_body(std::size_t start) {
         footer();
         return true;
     }
+    const std::size_t target_start = readable_offset(start);
     const bool same_spec = same_layout(next_spec, spec);
-    const bool prefetched = next_page && same_spec && next_page->start == readable_offset(start);
-    auto candidate = prefetched ? std::move(*next_page) : plan_page(start, spec);
-    auto bitmap = prefetched ? std::move(next_bitmap) : nullptr;
+    const bool next_hit = next_page && same_spec && next_page->start == target_start;
+    const bool prev_hit = !next_hit && prev_page && same_layout(prev_spec, spec) && prev_page->start == target_start;
+    const bool prev_was_marked = prev_hit && prev_bookmarked;
+    std::optional<graphics::Page> saved_prev_page;
+    std::unique_ptr<graphics::Canvas> saved_prev_bitmap;
+    bool saved_prev_marked = false;
+    if (body_canvas && !body_images_pending && page.end > page.start &&
+        page.start != target_start && same_layout(body_spec, spec) && body_cache_room()) {
+        saved_prev_page = page;
+        saved_prev_bitmap = std::make_unique<graphics::Canvas>(*body_canvas);
+        saved_prev_marked = body_bookmarked;
+    }
+    auto candidate = next_hit ? std::move(*next_page) :
+                     prev_hit ? std::move(*prev_page) : plan_page(start, spec);
+    auto bitmap = next_hit ? std::move(next_bitmap) :
+                  prev_hit ? std::move(prev_bitmap) : nullptr;
     clear_prefetch();
+    if (saved_prev_page && saved_prev_bitmap) {
+        prev_page = std::move(saved_prev_page);
+        prev_bitmap = std::move(saved_prev_bitmap);
+        prev_spec = spec;
+        prev_bookmarked = saved_prev_marked;
+    }
     if (!candidate.error.empty() || candidate.end <= candidate.start) {
         error(trf("本页无法排版。{reason}。", {{"reason", reason(candidate.error)}}));
         return false;
@@ -684,6 +704,8 @@ bool ReaderApp::Impl::render_body(std::size_t start) {
     body_images_pending = false;
     if (bitmap) {
         canvas = std::move(*bitmap);
+        if (prev_hit && prev_was_marked)
+            canvas.fill_rect(bookmark_cell_left + 38, 0, 24, page_bookmark_height(), 15);
         ++bitmap_hits;
     } else {
         canvas.clear();
@@ -750,7 +772,8 @@ bool ReaderApp::Impl::show_page(std::size_t start, bool reverse_page_effect, Pag
     footnote_popup_open = false;
     const auto spec = reading_layout(settings, link_return.has_value());
     const bool reused = body_reusable(start, spec);
-    const bool hit = next_page && next_bitmap && next_page->start == readable_offset(start) && same_layout(next_spec, spec);
+    const bool hit = (next_page && next_bitmap && next_page->start == readable_offset(start) && same_layout(next_spec, spec)) ||
+                     (prev_page && prev_bitmap && prev_page->start == readable_offset(start) && same_layout(prev_spec, spec));
     const StageTimer timer{hit ? "body_prepare_hit" : reused ? "body_prepare_reuse" : "body_prepare_miss", 0};
     if (display.busy())
         return false;
@@ -787,6 +810,7 @@ bool ReaderApp::Impl::show_page(std::size_t start, bool reverse_page_effect, Pag
     hits.clear();
     const auto token = session.request_page(
         anchor, (settings.refresh_preset == "clear" ||
+                 (!page.images.empty() && !body_images_pending) ||
                  (refresh_interval(settings) > 0 &&
                   body_updates >= static_cast<unsigned>(refresh_interval(settings))))
                     ? RefreshIntent::FullClean

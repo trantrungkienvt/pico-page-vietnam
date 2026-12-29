@@ -454,11 +454,18 @@ struct ReaderApp::Impl final : DisplayBackend {
     std::unique_ptr<graphics::Canvas> next_bitmap;
     std::uint64_t bitmap_hits = 0;
     graphics::LayoutSpec next_spec;
+    std::optional<graphics::Page> prev_page;
+    std::unique_ptr<graphics::Canvas> prev_bitmap;
+    graphics::LayoutSpec prev_spec;
+    bool prev_bookmarked = false;
     std::size_t warm_cursor = 0;
     bool prefetch_done = false;
     void clear_prefetch() {
         next_bitmap.reset();
         next_page.reset();
+        prev_bitmap.reset();
+        prev_page.reset();
+        prev_bookmarked = false;
         warm_cursor = 0;
         prefetch_done = false;
     }
