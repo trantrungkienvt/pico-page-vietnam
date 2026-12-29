@@ -1,8 +1,17 @@
 {
     "board":  "read_pico",
     "layout":  "ota7",
-    "latest":  "2.1.0",
+    "latest":  "2.2.0",
     "releases":  [
+                     {
+                         "version":  "2.2.0",
+                         "published_at":  "2026-12-29",
+                         "file":  "pico-page-vietnam-2.2.0-read_pico.bin",
+                         "size":  3563104,
+                         "sha256":  "10f32e0ea23bf826eecd594399bca27d4b4d3c32e9de7043406aaef29f7ff4c5",
+                         "notes":  "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×) for system-wide interface scaling.\n• Moved Battery \u0026 Usage to top-level Settings and added sleep_diag.log for standby diagnostics.\n• Redesigned Controls \u0026 Touch with quick modal dropdowns, added None \u0026 Library actions, and set K2 default to Library.\n• Power Button page turning while reading (short press turns page, 0.45s hold sleeps, 1.5s hold opens Power Menu).\n• Motion Gesture page turns: Back Double-Tap (Quiet Valley + table-placement rejection) \u0026 Wrist Flick with 3 sensitivity levels.\n• Full-page Book Finished (100%) screen with large cover, reading stats, and Next Book (Title - Author).\n• EPUB CSS Package 1 (Vietnamese text-transform, vh/vw units, line-through, subscript).\n• Grid Library view by default and vertically centered progress percentage on Stack lockscreen.",
+                         "notes_vi":  "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×) chỉnh cỡ chữ toàn giao diện.\n• Đưa Battery \u0026 Usage ra ngoài Settings chính \u0026 thêm sleep_diag.log theo dõi pin.\n• Controls \u0026 Touch dạng Drop List chọn nhanh, thêm tùy chọn None \u0026 Library, đặt K2 mặc định là Library.\n• Nút Power lật trang khi đọc (nhấn ngắn lật trang, giữ 0.45s ngủ, giữ 1.5s mở Power Menu).\n• Cử chỉ chuyển động lật trang (Motion Gesture): Gõ đúp mặt lưng (Quiet Valley + chống đặt xuống bàn) \u0026 Lắc cổ tay (Wrist Flick) với 3 mức độ nhạy.\n• Trang kết sách toàn màn hình (Finished · 100%) với bìa lớn, thống kê đọc \u0026 nút mở sách kế tiếp (Tên sách - Tác giả).\n• CSS EPUB Gói 1 (text-transform tiếng Việt, vh/vw, gạch ngang line-through, chỉ số dưới sub).\n• Library mặc định dạng Grid \u0026 canh giữa % tiến độ ở màn hình khóa Stack."
+                     },
                      {
                          "version":  "2.1.0",
                          "published_at":  "2026-12-27",
