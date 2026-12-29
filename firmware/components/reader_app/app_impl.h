@@ -185,6 +185,7 @@ enum Control {
     StatusBarProgressThickness, StatusBarResetDefaults,
     BatteryOpen, BatteryHourlyOpen, BatteryPowerOpen, BatteryClearHistory,
     UiScale100, UiScale110, UiScale120, UiScale130,
+    FinishedNextBook,
     EntryBase = 256,
     TocBase = 1000,
     TocToggleBase = 10000,
@@ -236,7 +237,7 @@ enum Control {
     UsageDayPrev = 62104, UsageDayNext,
     UsageHourBase = 62120
 };
-static_assert(UiScale130 < EntryBase);
+static_assert(FinishedNextBook < EntryBase);
 struct PageEffectChoice {
     PageEffect effect;
     const char* title;
@@ -3794,6 +3795,10 @@ struct ReaderApp::Impl final : DisplayBackend {
     void poll_battery();
     void flush_battery_and_usage(bool record_now);
     void draw_standing_battery(int x, int y, int width, int height, int percent, std::uint8_t ink);
+    std::string finished_next_book;
+    std::optional<std::uint64_t> finished_reading_ms;
+    void open_book_finished();
+    void draw_book_finished();
     void draw_battery();
     void battery_control(int id);
     void draw_battery_hourly();

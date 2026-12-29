@@ -79,6 +79,8 @@ int acc_hist_count = 0;
 int acc_x1 = 0, acc_y1 = 0, acc_z1 = 0;
 int acc_x2 = 0, acc_y2 = 0, acc_z2 = 0;
 int acc_bx = 0, acc_by = 0, acc_bz = 0;
+int acc_sbx = 0, acc_sby = 0, acc_sbz = 0;
+std::int64_t acc_stable_us = 0;
 int tap1_bx = 0, tap1_by = 0, tap1_bz = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
@@ -563,7 +565,10 @@ void sample_touch(void*) {
             sc7a20h_sample_t acc{};
             if (sc7a20h_read(accelerometer, &acc) == ESP_OK && (acc.status & 0x08)) {
                 if (acc_hist_count == 0) {
-                    acc_bx = acc.x_mg; acc_by = acc.y_mg; acc_bz = acc.z_mg;
+                    acc_bx = acc_sbx = acc.x_mg;
+                    acc_by = acc_sby = acc.y_mg;
+                    acc_bz = acc_sbz = acc.z_mg;
+                    acc_stable_us = now;
                     ++acc_hist_count;
                 } else {
                     // Slew-rate-clamped gravity baseline: tracks slow posture changes without
@@ -571,6 +576,12 @@ void sample_touch(void*) {
                     acc_bx += std::clamp((acc.x_mg - acc_bx) / 8, -15, 15);
                     acc_by += std::clamp((acc.y_mg - acc_by) / 8, -15, 15);
                     acc_bz += std::clamp((acc.z_mg - acc_bz) / 8, -15, 15);
+                    if (now - acc_stable_us >= 160'000) {
+                        acc_sbx = (acc_sbx + acc_bx) / 2;
+                        acc_sby = (acc_sby + acc_by) / 2;
+                        acc_sbz = (acc_sbz + acc_bz) / 2;
+                        acc_stable_us = now;
+                    }
                     if (acc_hist_count >= 2) {
                         // Phase-invariant 10ms impulse (catches peaks even when split across two 5ms samples)
                         const int dx = std::max(std::abs(acc.x_mg - acc_bx), std::abs(acc.x_mg - acc_x2));
@@ -578,12 +589,15 @@ void sample_touch(void*) {
                         const int dz = std::max(std::abs(acc.z_mg - acc_bz), std::abs(acc.z_mg - acc_z2));
                         const int z_rise = std::max(std::abs(acc.z_mg - acc_z1), std::abs(acc.z_mg - acc_z2));
                         const int lateral_dev = std::abs(acc.x_mg - acc_bx) + std::abs(acc.y_mg - acc_by);
+                        const int pre_motion = std::abs(acc_bx - acc_sbx) +
+                                               std::abs(acc_by - acc_sby) +
+                                               std::abs(acc_bz - acc_sbz);
                         const int base_ths = dt_lvl == 1 ? 160 : (dt_lvl == 3 ? 400 : 260);
-                        const bool expecting_tap2 = tap_first_us > 0 && (now - tap_first_us) <= 450'000;
+                        const bool expecting_tap2 = tap_first_us > 0 && (now - tap_first_us) <= 460'000;
                         // Tap #2 is naturally 20-30% softer than Tap #1; require 75% threshold for Tap #2.
                         const int req_ths = expecting_tap2 ? (base_ths * 3 / 4) : base_ths;
                         if (now >= tap_rearm_us && now - last_touch_us >= 200'000 &&
-                            lateral_dev < 200 &&
+                            lateral_dev < 180 && dz < 1400 &&
                             dz >= req_ths && z_rise >= req_ths / 2 &&
                             dz * 4 >= (dx + dy) * 3) {
                             const int orient_shift = std::abs(acc_bx - tap1_bx) +
@@ -591,13 +605,14 @@ void sample_touch(void*) {
                                                      std::abs(acc_bz - tap1_bz);
                             if (expecting_tap2 && orient_shift < 180) {
                                 tap_first_us = 0;
-                                tap_rearm_us = now + 200'000;
+                                tap_rearm_us = now + 220'000;
                                 Event dt_ev{EventKind::DoubleTap, EventPhase::End, ++sequence, 0, 0, now};
                                 (void)xQueueSend(touch_events, &dt_ev, 0);
-                            } else {
+                            } else if (pre_motion < 220) {
+                                // Only arm Tap #1 when device was held steadily (rejects setting down on table)
                                 tap_first_us = now;
                                 tap1_bx = acc_bx; tap1_by = acc_by; tap1_bz = acc_bz;
-                                tap_rearm_us = now + 85'000;
+                                tap_rearm_us = now + 115'000;  // 115ms skips table bounce chatter
                             }
                         }
                     } else {

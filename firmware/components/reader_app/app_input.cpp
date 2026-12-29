@@ -187,6 +187,11 @@ void ReaderApp::Impl::back() {
         status_bar_dropdown = 0;
         draw_status_bar_settings(); overlay(); return;
     }
+    if (view == View::BookFinished) {
+        if (has_book()) show_page(offset);
+        else { draw_library(); overlay(); }
+        return;
+    }
     if (view == View::BatteryHourly) {
         draw_battery(); overlay(); return;
     }
@@ -1038,6 +1043,16 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         sync_cancelled();
         draw_sync();
         break;
+    case FinishedNextBook: {
+        if (finished_next_book.empty()) return;
+        const std::string target = finished_next_book;
+        if (!persist()) { error(message); return; }
+        remember_position();
+        save_pages();
+        cancel_chapter_prefetch();
+        open(target);
+        return;
+    }
     case Library:
         if (!persist()) {
             error(message);
@@ -1829,6 +1844,19 @@ void ReaderApp::Impl::input(const AppInput &input) {
             }
             draw_library();
             overlay();
+        }
+        return;
+    }
+    if (view == View::BookFinished) {
+        if (input.queued) return;
+        if (!input.touch) {
+            if (input.event.input == Input::K2) force_refresh();
+            else if (input.event.input == Input::K1 || input.event.input == Input::Previous) back();
+        } else for (const auto& hit : hits) {
+            if (hit.contains(input.x, input.y)) {
+                control(hit.id);
+                break;
+            }
         }
         return;
     }
