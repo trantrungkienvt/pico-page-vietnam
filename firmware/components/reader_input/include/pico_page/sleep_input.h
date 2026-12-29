@@ -17,7 +17,8 @@ public:
     static bool ignores(EventKind kind) {
         return kind == EventKind::Touch || kind == EventKind::K1 ||
                kind == EventKind::K2 || kind == EventKind::K3 || kind == EventKind::InputReset ||
-               kind == EventKind::PowerTurn || kind == EventKind::DoubleTap;
+               kind == EventKind::PowerTurn || kind == EventKind::DoubleTap ||
+               kind == EventKind::WristFlickLeft || kind == EventKind::WristFlickRight;
     }
     void accept(const Event& event) {
         if (!active_) return;

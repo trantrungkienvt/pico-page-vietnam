@@ -416,10 +416,11 @@ bool apply(toml_datum_t table, bool book, ReaderSettings& settings, ConfigDiagno
     value = toml_seek(table, "controls.double_tap_action");
     if (value.type != TOML_UNKNOWN) {
         diagnostic.field = "controls.double_tap_action";
-        diagnostic.detail = "expected none, next or prev";
+        diagnostic.detail = "expected none, next, prev, flick_lr, flick_rl or flick_next";
         if (!string_value(value, settings.double_tap_action) ||
             (settings.double_tap_action != "none" && settings.double_tap_action != "next" &&
-             settings.double_tap_action != "prev")) return false;
+             settings.double_tap_action != "prev" && settings.double_tap_action != "flick_lr" &&
+             settings.double_tap_action != "flick_rl" && settings.double_tap_action != "flick_next")) return false;
     }
     value = toml_seek(table, "controls.double_tap_sensitivity");
     if (value.type != TOML_UNKNOWN) {

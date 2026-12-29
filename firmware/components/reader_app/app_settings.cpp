@@ -713,8 +713,11 @@ void ReaderApp::Impl::draw_controls_settings() {
         return "Sleep (Default)";
     };
     const auto dtap_label = [](const std::string& a) -> const char* {
-        if (a == "next") return "Next Page";
-        if (a == "prev") return "Prev Page";
+        if (a == "next") return "Back Tap · Next";
+        if (a == "prev") return "Back Tap · Prev";
+        if (a == "flick_lr") return "Flick · L:Next R:Prev";
+        if (a == "flick_rl") return "Flick · L:Prev R:Next";
+        if (a == "flick_next") return "Flick · Any -> Next";
         return "None";
     };
     const auto sens_label = [](const std::string& a) -> const char* {
@@ -749,8 +752,8 @@ void ReaderApp::Impl::draw_controls_settings() {
     key_card(ControlKeyK3, "K3 (Right)",  settings.key_k3, 456, 122, 204, 70);
 
     ctrl_row(ControlPowerButton, "Power Button (Reading)", power_label(settings.power_button_reading), 202);
-    ctrl_row(ControlDoubleTapAction, "Double-Tap Back", dtap_label(settings.double_tap_action), 266);
-    ctrl_row(ControlDoubleTapSensitivity, "Double-Tap Sensitivity", sens_label(settings.double_tap_sensitivity), 330,
+    ctrl_row(ControlDoubleTapAction, "Motion Gesture", dtap_label(settings.double_tap_action), 266);
+    ctrl_row(ControlDoubleTapSensitivity, "Motion Sensitivity", sens_label(settings.double_tap_sensitivity), 330,
              settings.double_tap_action == "none");
 
     text(ui, "READING TAP ZONES · TAP ANY CELL TO SELECT", 24, 412, 18, 636, 3, false);
@@ -810,11 +813,18 @@ void ReaderApp::Impl::draw_controls_settings() {
             title = "Power Button (Reading)"; cur = settings.power_button_reading;
             opts = {{"sleep", "Sleep (Default)"}, {"next", "Next Page (<0.45s)"}, {"prev", "Prev Page (<0.45s)"}};
         } else if (controls_dropdown == ControlDoubleTapAction) {
-            title = "Double-Tap Back"; cur = settings.double_tap_action;
-            opts = {{"none", "None (Off)"}, {"next", "Next Page"}, {"prev", "Previous Page"}};
+            title = "Motion Gesture (Reading)"; cur = settings.double_tap_action;
+            opts = {
+                {"none", "None (Off)"},
+                {"next", "Back Double-Tap · Next"},
+                {"prev", "Back Double-Tap · Prev"},
+                {"flick_lr", "Wrist Flick · L:Next / R:Prev"},
+                {"flick_rl", "Wrist Flick · L:Prev / R:Next"},
+                {"flick_next", "Wrist Flick · Any -> Next"},
+            };
         } else if (controls_dropdown == ControlDoubleTapSensitivity) {
-            title = "Double-Tap Sensitivity"; cur = settings.double_tap_sensitivity;
-            opts = {{"soft", "Soft (Light tap)"}, {"normal", "Normal (Default)"}, {"firm", "Firm (Strong tap)"}};
+            title = "Motion Sensitivity"; cur = settings.double_tap_sensitivity;
+            opts = {{"soft", "Soft (Light)"}, {"normal", "Normal (Default)"}, {"firm", "Firm (Strong)"}};
         } else if (controls_dropdown >= ControlTouchZone0 && controls_dropdown <= ControlTouchZone8) {
             const int z = controls_dropdown - ControlTouchZone0;
             if (z != 1) {

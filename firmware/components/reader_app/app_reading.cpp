@@ -842,13 +842,16 @@ void ReaderApp::Impl::open_book_finished() {
                 }
             }
         }
-        // Resolve metadata title for the next book (fallback to filename without extension)
+        // Resolve metadata title ("Title - Author") for the next book (fallback to filename without extension)
         if (!finished_next_book.empty()) {
             if (!txt_name(finished_next_book)) {
                 EpubDocument next_doc;
                 std::string next_err;
                 if (next_doc.open(root + "/" + finished_next_book, next_err) && !next_doc.metadata().title.empty()) {
                     finished_next_title = next_doc.metadata().title;
+                    if (!next_doc.metadata().author.empty()) {
+                        finished_next_title += " - " + next_doc.metadata().author;
+                    }
                 }
             }
             if (finished_next_title.empty()) {

@@ -757,13 +757,13 @@ void ReaderApp::Impl::control(int id, PageTurnOrigin turn_origin) {
         ReaderSettings next = settings;
         static const char* kActions[] = {"next", "prev", "tools", "refresh", "library", "none"};
         static const char* kPowerOpts[] = {"sleep", "next", "prev"};
-        static const char* kDtapOpts[] = {"none", "next", "prev"};
+        static const char* kDtapOpts[] = {"none", "next", "prev", "flick_lr", "flick_rl", "flick_next"};
         static const char* kSensOpts[] = {"soft", "normal", "firm"};
         if (controls_dropdown == ControlKeyK1 && idx < 6) next.key_k1 = kActions[idx];
         else if (controls_dropdown == ControlKeyK2 && idx < 6) next.key_k2 = kActions[idx];
         else if (controls_dropdown == ControlKeyK3 && idx < 6) next.key_k3 = kActions[idx];
         else if (controls_dropdown == ControlPowerButton && idx < 3) next.power_button_reading = kPowerOpts[idx];
-        else if (controls_dropdown == ControlDoubleTapAction && idx < 3) next.double_tap_action = kDtapOpts[idx];
+        else if (controls_dropdown == ControlDoubleTapAction && idx < 6) next.double_tap_action = kDtapOpts[idx];
         else if (controls_dropdown == ControlDoubleTapSensitivity && idx < 3) next.double_tap_sensitivity = kSensOpts[idx];
         else if (controls_dropdown >= ControlTouchZone0 && controls_dropdown <= ControlTouchZone8 && idx < 6) {
             const int z = controls_dropdown - ControlTouchZone0;

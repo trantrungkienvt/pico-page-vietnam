@@ -813,7 +813,8 @@ void pico_page::runtime::run() {
     for (;;) {
         const bool in_reading = app->view() == pico_page::View::Reading && !sleep_requested && !usb_mode;
         pico_page::platform::set_power_button_turn_mode(in_reading && app->power_button_reading() != "sleep");
-        pico_page::platform::set_double_tap_mode(in_reading ? app->double_tap_sensitivity_level() : 0);
+        pico_page::platform::set_motion_gesture_mode(in_reading ? app->motion_gesture_mode() : 0,
+                                                     app->double_tap_sensitivity_level());
         app->record_clock_sync(platform::take_clock_sync());
         app->poll_background(!sleep_requested && !resume_input.active() && (physical_source || pico_page::platform::input_waiting_before(
             std::numeric_limits<std::int64_t>::max())));
@@ -1160,6 +1161,11 @@ void pico_page::runtime::run() {
             last_activity = esp_timer_get_time();
             pico_page::platform::set_performance(true);
             app->trigger_double_tap();
+            present(*app);
+        } else if (event.kind == EventKind::WristFlickLeft || event.kind == EventKind::WristFlickRight) {
+            last_activity = esp_timer_get_time();
+            pico_page::platform::set_performance(true);
+            app->trigger_wrist_flick(event.kind == EventKind::WristFlickLeft);
             present(*app);
         } else if (event.kind == EventKind::Power) {
             if (usb_mode || app->view() == pico_page::View::PowerMenu || app->view() == pico_page::View::PowerOff ||

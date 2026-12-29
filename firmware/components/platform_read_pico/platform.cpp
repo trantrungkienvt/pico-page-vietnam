@@ -70,7 +70,8 @@ bool suppress_power = true;
 bool pending_power_long = false;
 PowerKey power_key;
 bool power_turn_mode = false;
-std::atomic<int> double_tap_level{0};
+std::atomic<int> motion_mode{0};         // 0=off, 1=double-tap back, 2=wrist flick
+std::atomic<int> motion_sensitivity{2};  // 1=soft, 2=normal, 3=firm
 std::int64_t power_key_down_us = 0;
 enum class TapState { Idle, Peak1, Valley, Armed2 };
 TapState tap_state = TapState::Idle;
@@ -89,6 +90,16 @@ int acc_ring_by[kAccRingSize]{};
 int acc_ring_bz[kAccRingSize]{};
 int acc_ring_idx = 0;
 int tap1_bx = 0, tap1_by = 0, tap1_bz = 0;
+// Wrist Flick (Tilt-and-Return) state
+enum class FlickState { Idle, Tilted };
+FlickState flick_state = FlickState::Idle;
+bool flick_init = false;
+int flick_fx = 0, flick_fy = 0;
+int flick_gx = 0, flick_gy = 0;
+int flick_start_x = 0, flick_start_y = 0;
+int flick_dir = 0;  // -1=left, +1=right
+std::int64_t flick_start_us = 0;
+std::int64_t flick_cooldown_until = 0;
 int panel_vcom = 0;
 PanelPower panel_power;
 std::int64_t last_pmu_poll = 0;
@@ -531,7 +542,7 @@ void sample_touch(void*) {
         suppressed = true;
     };
     for (;;) {
-        const bool accel_active = double_tap_level.load(std::memory_order_relaxed) > 0;
+        const bool accel_active = motion_mode.load(std::memory_order_relaxed) > 0;
         const bool signalled = ulTaskNotifyTake(pdTRUE, (fast > 0 || accel_active) ? sample_period : idle_sample_period) != 0;
         if (signalled && !interrupt_seen) {
             interrupt_seen = true;
@@ -568,9 +579,11 @@ void sample_touch(void*) {
             tap_state = TapState::Idle;
             tap_first_us = 0;
             valley_quiet_samples = 0;
+            flick_state = FlickState::Idle;
         }
-        const int dt_lvl = double_tap_level.load(std::memory_order_relaxed);
-        if (dt_lvl > 0 && accelerometer && !sample.touched && active.kind == EventKind::None) {
+        const int m_mode = motion_mode.load(std::memory_order_relaxed);
+        const int dt_lvl = motion_sensitivity.load(std::memory_order_relaxed);
+        if (m_mode == 1 && accelerometer && !sample.touched && active.kind == EventKind::None) {
             sc7a20h_sample_t acc{};
             if (sc7a20h_read(accelerometer, &acc) == ESP_OK && (acc.status & 0x08)) {
                 if (acc_hist_count == 0) {
@@ -673,6 +686,46 @@ void sample_touch(void*) {
                 }
                 acc_x2 = acc_x1; acc_y2 = acc_y1; acc_z2 = acc_z1;
                 acc_x1 = acc.x_mg; acc_y1 = acc.y_mg; acc_z1 = acc.z_mg;
+            }
+        } else if (m_mode == 2 && accelerometer && !sample.touched && active.kind == EventKind::None) {
+            sc7a20h_sample_t acc{};
+            if (sc7a20h_read(accelerometer, &acc) == ESP_OK && (acc.status & 0x08)) {
+                if (!flick_init) {
+                    flick_fx = flick_gx = acc.x_mg;
+                    flick_fy = flick_gy = acc.y_mg;
+                    flick_init = true;
+                } else {
+                    // Fast EMA (~25ms) rejects sharp taps/vibration; slow EMA (~600ms) tracks reading posture
+                    flick_fx = (flick_fx * 3 + acc.x_mg) / 4;
+                    flick_fy = (flick_fy * 3 + acc.y_mg) / 4;
+                    if (flick_state == FlickState::Idle) {
+                        flick_gx = (flick_gx * 119 + flick_fx) / 120;
+                        flick_gy = (flick_gy * 119 + flick_fy) / 120;
+                        const int tilt_ths = dt_lvl == 1 ? 300 : (dt_lvl == 3 ? 580 : 430);
+                        const int dx = flick_fx - flick_gx;
+                        const int dy = flick_fy - flick_gy;
+                        if (now >= flick_cooldown_until && now - last_touch_us >= 200'000 &&
+                            std::abs(dx) >= tilt_ths && std::abs(dy) < 260) {
+                            flick_dir = dx < 0 ? -1 : 1;
+                            flick_start_x = flick_gx;
+                            flick_start_y = flick_gy;
+                            flick_start_us = now;
+                            flick_state = FlickState::Tilted;
+                        }
+                    } else {
+                        const int return_tol = dt_lvl == 1 ? 140 : (dt_lvl == 3 ? 180 : 160);
+                        const std::int64_t elapsed = now - flick_start_us;
+                        if (elapsed > 650'000 || std::abs(flick_fy - flick_start_y) >= 320) {
+                            flick_state = FlickState::Idle;
+                        } else if (elapsed >= 100'000 && std::abs(flick_fx - flick_start_x) <= return_tol) {
+                            flick_state = FlickState::Idle;
+                            flick_cooldown_until = now + 420'000;
+                            Event fl_ev{flick_dir < 0 ? EventKind::WristFlickLeft : EventKind::WristFlickRight,
+                                        EventPhase::End, ++sequence, 0, 0, now};
+                            (void)xQueueSend(touch_events, &fl_ev, 0);
+                        }
+                    }
+                }
             }
         }
         if (suppressed) {
@@ -900,7 +953,7 @@ std::int64_t take_clock_sync() { return rtc_clock::take_synchronized_at(); }
 bool power_off(std::string& error) {
     error.clear();
     if (!on_owner(error) || !ready || usb_owns_card) return false;
-    if (double_tap_level.load(std::memory_order_relaxed) > 0 && accelerometer) set_double_tap_mode(0);
+    if (motion_mode.load(std::memory_order_relaxed) > 0 && accelerometer) set_motion_gesture_mode(0, 2);
     if (panel_power.shutdown_unconfirmed() && !shutdown_panel(error)) return false;
     const auto* snapshot = read_pico_pmu_get();
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
@@ -1150,7 +1203,9 @@ bool poll(Event& event, std::string& error) {
         if (suppress_power && !(read_pico_pmu_get()->key_state & 1) && now >= power_ignore_until) suppress_power = false;
     }
     if (xQueueReceive(touch_events, &event, 0) == pdTRUE) {
-        if (event.kind != EventKind::DoubleTap) touch_moves.receive(event);
+        if (event.kind != EventKind::DoubleTap &&
+            event.kind != EventKind::WristFlickLeft &&
+            event.kind != EventKind::WristFlickRight) touch_moves.receive(event);
     } else shutdown_panel_if_due(now);
     return true;
 }
@@ -1177,18 +1232,23 @@ void set_power_button_turn_mode(bool enabled) {
     power_turn_mode = enabled;
 }
 
-void set_double_tap_mode(int sensitivity) {
-    const int next = std::clamp(sensitivity, 0, 3);
-    if (next == double_tap_level.load(std::memory_order_relaxed) || !accelerometer || !touch_lock) return;
+void set_motion_gesture_mode(int mode, int sensitivity) {
+    const int next_mode = std::clamp(mode, 0, 2);
+    const int next_sens = std::clamp(sensitivity, 1, 3);
+    const int cur_mode = motion_mode.load(std::memory_order_relaxed);
+    motion_sensitivity.store(next_sens, std::memory_order_relaxed);
+    if (next_mode == cur_mode || !accelerometer || !touch_lock) return;
     xSemaphoreTake(touch_lock, portMAX_DELAY);
-    if (next == 0) {
-        double_tap_level.store(0, std::memory_order_relaxed);
+    if (next_mode == 0) {
+        motion_mode.store(0, std::memory_order_relaxed);
         tap_state = TapState::Idle;
         tap_first_us = 0;
         tap_rearm_us = 0;
         motion_lockout_until = 0;
         valley_quiet_samples = 0;
         acc_hist_count = 0;
+        flick_state = FlickState::Idle;
+        flick_init = false;
         (void)sc7a20h_power_down(accelerometer);
     } else {
         sc7a20h_sensor_config_t cfg = SC7A20H_CONFIG_IDLE;
@@ -1203,14 +1263,17 @@ void set_double_tap_mode(int sensitivity) {
         motion_lockout_until = 0;
         valley_quiet_samples = 0;
         acc_hist_count = 0;
+        flick_state = FlickState::Idle;
+        flick_init = false;
+        flick_cooldown_until = esp_timer_get_time() + 200'000;
         if (sc7a20h_apply_config(accelerometer, &cfg) == ESP_OK) {
             sc7a20h_sample_t dummy{};
             (void)sc7a20h_read(accelerometer, &dummy);
-            double_tap_level.store(next, std::memory_order_relaxed);
+            motion_mode.store(next_mode, std::memory_order_relaxed);
             if (sampler) xTaskNotifyGive(sampler);
         } else {
             (void)sc7a20h_power_down(accelerometer);
-            double_tap_level.store(0, std::memory_order_relaxed);
+            motion_mode.store(0, std::memory_order_relaxed);
         }
     }
     xSemaphoreGive(touch_lock);
@@ -1234,8 +1297,8 @@ bool sleep(std::string& error, bool& entered_sleep) {
                       battery_state.percent, battery_state.charging ? 1 : 0);
         append_sleep_diag_log("SLEEP_ENTER", line);
     }
-    if (double_tap_level.load(std::memory_order_relaxed) > 0 && accelerometer) {
-        set_double_tap_mode(0);
+    if (motion_mode.load(std::memory_order_relaxed) > 0 && accelerometer) {
+        set_motion_gesture_mode(0, 2);
     }
     xSemaphoreTake(touch_lock, portMAX_DELAY);
     if (!suspend_sleep_io_locked(false, error)) {
