@@ -256,8 +256,8 @@ DRAM_ATTR TurnWaveformTable<E0470_GRAY8_GL16_FRAMES, 4, MODE_GL16> turn_gray8;
 // 1-bit (Anti-aliasing Off): vendor 20-phase DU + 0->0 no-erase + 4 white-push phases (24 phases).
 DRAM_ATTR TurnWaveformTable<E0470_FULL_DU_FRAMES, 4, MODE_DU> turn_du;
 
-struct TextDcBalancedTable {
-    std::uint8_t lut[kTextDcBalancedPhases * waveform_phase_bytes]{};
+struct FastCleanTextTable {
+    std::uint8_t lut[kFastCleanTextPhases * waveform_phase_bytes]{};
     EpdWaveformPhases phases{};
     const EpdWaveformPhases* ranges[1]{&phases};
     const EpdWaveformMode mode{MODE_GL16, 1, ranges};
@@ -267,14 +267,19 @@ struct TextDcBalancedTable {
 
     const EpdWaveform* prepare(const EpdWaveform& source) {
         if (!ready) {
-            const auto* full = e0470_waveform_phases(&E0470_FULL_WAVEFORM, MODE_GL16);
-            if (source.num_temp_ranges != 1 || !full || !full->luts || full->phases <= 0 ||
-                !build_dc_balanced_text_waveform(full->luts,
-                                                 static_cast<std::size_t>(full->phases) * waveform_phase_bytes,
-                                                 static_cast<std::size_t>(full->phases),
-                                                 lut, sizeof(lut))) return nullptr;
-            phases = *full;
-            phases.phases = static_cast<int>(kTextDcBalancedPhases);
+            const auto* gl16 = e0470_waveform_phases(&source, MODE_GL16);
+            const auto* du = e0470_waveform_phases(&source, MODE_DU);
+            if (source.num_temp_ranges != 1 || !gl16 || !gl16->luts || gl16->phases <= 0 ||
+                !du || !du->luts || du->phases <= 0 ||
+                !build_fast_clean_text_waveform(gl16->luts,
+                                                static_cast<std::size_t>(gl16->phases) * waveform_phase_bytes,
+                                                static_cast<std::size_t>(gl16->phases),
+                                                du->luts,
+                                                static_cast<std::size_t>(du->phases) * waveform_phase_bytes,
+                                                static_cast<std::size_t>(du->phases),
+                                                lut, sizeof(lut))) return nullptr;
+            phases = *gl16;
+            phases.phases = static_cast<int>(kFastCleanTextPhases);
             phases.luts = lut;
             table.temp_intervals = source.temp_intervals;
             ready = true;
@@ -282,8 +287,9 @@ struct TextDcBalancedTable {
         return &table;
     }
 };
-// Text-reading Balanced: 27-phase left-aligned DC=0 GL16 (~299 ms, instant phase-0 response).
-DRAM_ATTR TextDcBalancedTable text_dc_gray16;
+// Text-reading Balanced: 27-phase instant phase-0 + anti-kickback 24W + 2W bg brush (~299 ms).
+DRAM_ATTR FastCleanTextTable fast_clean_text_gray16;
+int text_dc_debt_frames = 0;
 
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
@@ -1148,6 +1154,12 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         return epd_hl_update_screen_full(&display, MODE_GL16, status.temperature_c);
     };
     if (clear) {
+        if (text_dc_debt_frames >= 6) {
+            const EpdRect full_rect = epd_full_screen();
+            const int compensate = std::min(text_dc_debt_frames, 40);
+            for (int i = 0; i < compensate; ++i) epd_push_pixels(full_rect, 50, 0);
+            text_dc_debt_frames = 0;
+        }
         draw_result = epd_clear_checked();
         if (draw_result == EPD_DRAW_SUCCESS)
             draw_result = epd_hl_update_screen_from_white(&display, MODE_GC16, status.temperature_c);
@@ -1169,12 +1181,15 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else {
-        const EpdWaveform* balanced = quantize_text ? text_dc_gray16.prepare(E0470_WAVEFORM) : nullptr;
-        if (!balanced) balanced = turn_gray16.prepare(E0470_WAVEFORM);
+        const EpdWaveform* fast_text = quantize_text ? fast_clean_text_gray16.prepare(E0470_WAVEFORM) : nullptr;
+        const EpdWaveform* balanced = fast_text ? fast_text : turn_gray16.prepare(E0470_WAVEFORM);
         if (balanced) {
             epd_hl_waveform(&display, balanced);
             draw_result = update();
             epd_hl_waveform(&display, &E0470_WAVEFORM);
+            if (fast_text && draw_result == EPD_DRAW_SUCCESS) {
+                text_dc_debt_frames = std::min(text_dc_debt_frames + kFastCleanTextBgWhiteTicks, 40);
+            }
         } else {
             draw_result = update();
         }
