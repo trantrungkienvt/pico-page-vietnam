@@ -3796,6 +3796,7 @@ struct ReaderApp::Impl final : DisplayBackend {
     void flush_battery_and_usage(bool record_now);
     void draw_standing_battery(int x, int y, int width, int height, int percent, std::uint8_t ink);
     std::string finished_next_book;
+    std::string finished_next_title;
     std::optional<std::uint64_t> finished_reading_ms;
     void open_book_finished();
     void draw_book_finished();

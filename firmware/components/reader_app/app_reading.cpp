@@ -799,6 +799,7 @@ bool ReaderApp::Impl::show_page(std::size_t start, bool reverse_page_effect, Pag
 
 void ReaderApp::Impl::open_book_finished() {
     finished_next_book.clear();
+    finished_next_title.clear();
     finished_reading_ms.reset();
     if (card_available && !book_path.empty()) {
         // Find the next supported book alphabetically in the same folder
@@ -839,6 +840,21 @@ void ReaderApp::Impl::open_book_finished() {
                     finished_next_book = dir.empty() ? siblings[i + 1] : (dir + "/" + siblings[i + 1]);
                     break;
                 }
+            }
+        }
+        // Resolve metadata title for the next book (fallback to filename without extension)
+        if (!finished_next_book.empty()) {
+            if (!txt_name(finished_next_book)) {
+                EpubDocument next_doc;
+                std::string next_err;
+                if (next_doc.open(root + "/" + finished_next_book, next_err) && !next_doc.metadata().title.empty()) {
+                    finished_next_title = next_doc.metadata().title;
+                }
+            }
+            if (finished_next_title.empty()) {
+                finished_next_title = basename(finished_next_book);
+                const auto dot = finished_next_title.find_last_of('.');
+                if (dot != std::string::npos && dot > 0) finished_next_title.resize(dot);
             }
         }
         // Query total reading time for this book
@@ -918,9 +934,7 @@ void ReaderApp::Impl::draw_book_finished() {
 
     // Action Buttons
     if (!finished_next_book.empty()) {
-        std::string next_title = basename(finished_next_book);
-        const auto dot = next_title.find_last_of('.');
-        if (dot != std::string::npos && dot > 0) next_title.resize(dot);
+        const std::string& next_title = finished_next_title;
         constexpr int ny = 906, nh = 82;
         outline(24, ny, 636, nh, 2, 1);
         text(ui, en ? "NEXT BOOK" : "下一本", 44, ny + 14, 16, 200, 3, false);
