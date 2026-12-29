@@ -44,4 +44,20 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
                          std::uint8_t* destination, std::size_t destination_bytes,
                          std::size_t& out_phases);
 
+/**
+ * Builds a 27-phase (24 active + 3 trailing hold, ~299 ms) left-aligned,
+ * DC-balanced (round-trip DC = 0) text-reading GL16 LUT from the factory
+ * 48-phase E0470_FULL_WAVEFORM:
+ * - Equal transitions (from == to, including 15->15 white background) hold (0).
+ * - Text black <-> white (15->0 and 0->15) drive symmetrically (20B / 20W)
+ *   starting at phase 0 (~11 ms) for instant visual response, strong erasure,
+ *   and exact zero net DC.
+ * - All anti-aliased text levels (0..8) preserve full factory saturation and
+ *   gray-tail pulses left-aligned at phase 0 (<= 24 active phases, DC ~= 0).
+ */
+inline constexpr std::size_t kTextDcBalancedPhases = 27;
+bool build_dc_balanced_text_waveform(const std::uint8_t* full_source, std::size_t source_bytes,
+                                     std::size_t source_phases,
+                                     std::uint8_t* destination, std::size_t destination_bytes);
+
 }

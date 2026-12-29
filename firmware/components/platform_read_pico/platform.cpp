@@ -256,6 +256,35 @@ DRAM_ATTR TurnWaveformTable<E0470_GRAY8_GL16_FRAMES, 4, MODE_GL16> turn_gray8;
 // 1-bit (Anti-aliasing Off): vendor 20-phase DU + 0->0 no-erase + 4 white-push phases (24 phases).
 DRAM_ATTR TurnWaveformTable<E0470_FULL_DU_FRAMES, 4, MODE_DU> turn_du;
 
+struct TextDcBalancedTable {
+    std::uint8_t lut[kTextDcBalancedPhases * waveform_phase_bytes]{};
+    EpdWaveformPhases phases{};
+    const EpdWaveformPhases* ranges[1]{&phases};
+    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode* modes[1]{&mode};
+    EpdWaveform table{1, 1, modes, nullptr};
+    bool ready = false;
+
+    const EpdWaveform* prepare(const EpdWaveform& source) {
+        if (!ready) {
+            const auto* full = e0470_waveform_phases(&E0470_FULL_WAVEFORM, MODE_GL16);
+            if (source.num_temp_ranges != 1 || !full || !full->luts || full->phases <= 0 ||
+                !build_dc_balanced_text_waveform(full->luts,
+                                                 static_cast<std::size_t>(full->phases) * waveform_phase_bytes,
+                                                 static_cast<std::size_t>(full->phases),
+                                                 lut, sizeof(lut))) return nullptr;
+            phases = *full;
+            phases.phases = static_cast<int>(kTextDcBalancedPhases);
+            phases.luts = lut;
+            table.temp_intervals = source.temp_intervals;
+            ready = true;
+        }
+        return &table;
+    }
+};
+// Text-reading Balanced: 27-phase left-aligned DC=0 GL16 (~299 ms, instant phase-0 response).
+DRAM_ATTR TextDcBalancedTable text_dc_gray16;
+
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
     ESP_LOGE(tag, "%s", error.c_str());
@@ -1140,7 +1169,9 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else {
-        if (const auto* balanced = turn_gray16.prepare(E0470_WAVEFORM)) {
+        const EpdWaveform* balanced = quantize_text ? text_dc_gray16.prepare(E0470_WAVEFORM) : nullptr;
+        if (!balanced) balanced = turn_gray16.prepare(E0470_WAVEFORM);
+        if (balanced) {
             epd_hl_waveform(&display, balanced);
             draw_result = update();
             epd_hl_waveform(&display, &E0470_WAVEFORM);

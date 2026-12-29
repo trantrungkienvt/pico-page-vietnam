@@ -116,4 +116,76 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
     out_phases = total;
     return true;
 }
+
+bool build_dc_balanced_text_waveform(const std::uint8_t* full_source, std::size_t source_bytes,
+                                     std::size_t source_phases,
+                                     std::uint8_t* destination, std::size_t destination_bytes) {
+    constexpr std::size_t kActiveMax = 24;
+    constexpr std::size_t kHold = 3;
+    static_assert(kActiveMax + kHold == kTextDcBalancedPhases);
+    constexpr std::size_t kSymBW = 20;  // Symmetric 20B (15->0) / 20W (0->15) => exact DC = 0.
+    constexpr std::size_t kMaxSrc = 64;
+
+    if (!full_source || !destination || !source_phases || source_phases > kMaxSrc ||
+        source_phases > source_bytes / waveform_phase_bytes ||
+        kTextDcBalancedPhases > destination_bytes / waveform_phase_bytes) return false;
+    const auto src_bytes = source_phases * waveform_phase_bytes;
+    const auto dst_bytes = kTextDcBalancedPhases * waveform_phase_bytes;
+    const auto src = reinterpret_cast<std::uintptr_t>(full_source);
+    const auto dst = reinterpret_cast<std::uintptr_t>(destination);
+    if ((src <= dst ? dst - src : src - dst) < (src_bytes > dst_bytes ? src_bytes : dst_bytes)) return false;
+
+    std::memset(destination, 0, dst_bytes);
+    const auto get_src = [&](std::size_t phase, unsigned to, unsigned from) -> unsigned {
+        const auto cell = to * 4 + from / 4;
+        const auto shift = 6 - 2 * (from % 4);
+        return (full_source[phase * waveform_phase_bytes + cell] >> shift) & 3u;
+    };
+    const auto set_dst = [&](std::size_t phase, unsigned to, unsigned from, unsigned action) {
+        const auto cell = to * 4 + from / 4;
+        const auto shift = 6 - 2 * (from % 4);
+        auto& slot = destination[phase * waveform_phase_bytes + cell];
+        slot = static_cast<std::uint8_t>((slot & ~(3u << shift)) | ((action & 3u) << shift));
+    };
+
+    for (unsigned to = 0; to < 16; ++to) {
+        for (unsigned from = 0; from < 16; ++from) {
+            if (from == to) continue;  // Hold equal grays & 15->15 white background (DC = 0).
+
+            if (from == 15 && to == 0) {
+                for (std::size_t f = 0; f < kSymBW; ++f) set_dst(f, to, from, 1u);
+                continue;
+            }
+            if (from == 0 && to == 15) {
+                for (std::size_t f = 0; f < kSymBW; ++f) set_dst(f, to, from, 2u);
+                continue;
+            }
+
+            std::uint8_t seq[kMaxSrc]{};
+            for (std::size_t f = 0; f < source_phases; ++f)
+                seq[f] = static_cast<std::uint8_t>(get_src(f, to, from));
+            std::size_t a = 0;
+            while (a < source_phases && seq[a] == 0) ++a;
+            std::size_t z = source_phases;
+            while (z > a && seq[z - 1] == 0) --z;
+            if (a >= z) continue;
+
+            if (to < 15) {
+                // Non-white targets: strip redundant leading white-erase (2) so strokes start at phase 0.
+                while (a < z && seq[a] == 2u) ++a;
+            }
+            std::size_t len = z - a;
+            if (len > kActiveMax) {
+                // Only affects rare from=9..14 transitions right after an image/FullClean page;
+                // trim earliest leading erase/sat pulses so the entire gray tail & final push stay intact.
+                a += (len - kActiveMax);
+                len = kActiveMax;
+            }
+            for (std::size_t f = 0; f < len; ++f) {
+                set_dst(f, to, from, seq[a + f]);
+            }
+        }
+    }
+    return true;
+}
 }
