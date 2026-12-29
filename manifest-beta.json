@@ -1,16 +1,16 @@
 {
-    "manifest":  2,
-    "channel":  "beta",
-    "board":  "read_pico",
-    "layout":  "ota7",
-    "version":  "2.3.0-beta.3",
-    "published_at":  "2026-12-29",
-    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.3-read_pico.bin",
-    "size":  3569600,
-    "sha256":  "2d0e38f396e25307c370b43f85c9c474473519f06544256f0e33b7b03817f0a7",
-    "data_schema":  {
-                        "progress":  2,
-                        "config":  1
-                    },
-    "notes":  "- Balanced đọc chữ 27 pha căn trái (~299 ms, cân bằng DC = 0 đối xứng 20B/20W, chữ hiện ngay từ pha 0)\n- Fast 34 pha (Gray8 + 4 pha trắng đuôi) \u0026 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa \u0026 đệm lùi trang tức thì (prev_bitmap)\n- Tối ưu lật trang: giữ rail cao áp 30s, bỏ memcmp thừa \u0026 lật trang tức thì trên phím K1/K3"
+  "manifest": 2,
+  "channel": "beta",
+  "board": "read_pico",
+  "layout": "ota7",
+  "version": "2.3.0-beta.4",
+  "published_at": "2026-12-29",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.4-read_pico.bin",
+  "size": 3569840,
+  "sha256": "cd2a8ff3b25bef71592bec4b463f16dff0169ed2d92ca9429652ee1a12d1583c",
+  "data_schema": {
+    "progress": 2,
+    "config": 1
+  },
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
