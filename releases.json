@@ -1,52 +1,34 @@
 {
-  "board": "read_pico",
-  "layout": "ota7",
-  "latest": "2.1.0",
-  "releases": [
-    {
-      "version": "2.1.0",
-      "published_at": "2026-12-27",
-      "file": "pico-page-vietnam-2.1.0-read_pico.bin",
-      "size": 3547088,
-      "sha256": "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
-      "notes": "• Reading Line (Off/Dash/Dot, Text/Full) & maximized Typography Live Preview.\n• New Bookshelf lockscreens: Stack v2 (with chapter & progress) and 35mm Film.\n• Battery & Usage manager: 7-day chart, voltage, 48h estimate & Hourly Usage.\n• Direct-IP 3-tab Wi-Fi Transfer (SD manager, 684×1216 Lock Screen cropper, 64 KB FileImport).\n• 32-phase Balanced GL16 (ink=0, +33% anti-ghosting, queued turns), Anti-aliasing On/Off & sharper EPUB images.\n• K1/K2/K3 None option, Embedded fonts toggle, 8 KB USB DMA & 1 MB PSRAM image cache.",
-      "notes_vi": "• Reading Line (Off/Dash/Dot, Text/Full) & mở rộng tối đa Live Preview.\n• Màn hình khóa mới: Stack v2 (kèm chương & tiến độ) và 35mm Film.\n• Quản lý pin (Battery & Usage): biểu đồ 7 ngày, điện áp V, ước tính 48h & Hourly Usage.\n• Wi-Fi Transfer IP trực tiếp 3 tab (quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB).\n• Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off & ảnh EPUB sắc nét hơn.\n• Tùy chọn None cho K1/K2/K3, Embedded fonts, USB DMA 8 KB & đệm ảnh 1 MB PSRAM."
-    },
-    {
-      "version": "2.0.1",
-      "published_at": "2026-12-21",
-      "file": "pico-page-vietnam-2.0.1-read_pico.bin",
-      "size": 3324544,
-      "sha256": "503bda92bf7cb2df965b78702ded6ca54a1c0d1617e8af6ff45d81303bd7796f",
-      "notes": "• Added Stable / Beta OTA update channel toggle in Settings -> Firmware Update (identical to 2.0.0 otherwise).",
-      "notes_vi": "• Thêm công tắc kênh cập nhật OTA Stable / Beta trong Settings -> Firmware Update (giữ nguyên toàn bộ 2.0.0)."
-    },
-    {
-      "version": "2.0.0",
-      "published_at": "2026-12-20",
-      "file": "pico-page-vietnam-2.0.0-read_pico.bin",
-      "size": 3317600,
-      "sha256": "7cf41f7466f56a3ca6bae5542648635cc045b4808c81daf5af84f722deafa087",
-      "notes": "• Complete Literata Duo editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.\n• Unified 1-row in-book menu (Contents · Layout · Sync · Mode) with enlarged Live Preview and wrap-around pagination.\n• New Bookshelf Collage lock screen with 15° tilted real book covers, Recent/Random toggle, custom title, and live preview.\n• Upgraded File Explorer with Copy/Paste, Move, Rename, New Folder, and Delete.\n• Added Header & Footer dropdown menus and readable PicoPage/books/<Book Name>/ progress folders.\n• Updated Help hardware guide for Read Pico (K1/K2/K3 & 3×3 touch) and fixed Quick Jump cursor & truncated labels.",
-      "notes_vi": "• Thiết kế lại toàn bộ giao diện theo phong cách Literata Duo gọn gàng, tương phản cao trên mọi tab và màn hình con.\n• Gộp menu đọc sách thành 1 hàng (Contents · Layout · Sync · Mode), mở rộng khung Live Preview và lật trang xoay vòng.\n• Thêm màn hình khóa Bookshelf Collage ghép bìa sách thật nghiêng 15°, chọn Recent/Random, tiêu đề tùy chỉnh và xem trước.\n• Nâng cấp File Explorer với đầy đủ Copy/Paste, Move, Rename, New Folder và Delete.\n• Thêm menu droplist cho Header & Footer và lưu tiến độ theo tên sách dễ đọc trong PicoPage/books/.\n• Cập nhật Help chuẩn phần cứng Read Pico (K1/K2/K3 & lưới 3×3), sửa canh giữa con trỏ Quick Jump và lỗi cắt chữ."
-    },
-    {
-      "version": "1.1.0",
-      "published_at": "2026-12-20",
-      "file": "pico-page-vietnam-1.1.0-read_pico.bin",
-      "size": 3011584,
-      "sha256": "65e2a496c207e45d861676dd44f17d1b3ad47241380d024b8a6f152f1366b04a",
-      "notes": "• Smoother Dark Mode: zero white flashing, uniform deep-black background, and faster page turns (Light Mode keeps original Read Pico refresh).\n• Non-flashing Header & Footer, darker E-Ink text, balanced top/bottom margins, and 5-page Full Refresh steps (0-30).\n• Enhanced EPUB CSS: Drop Caps, superscript footnotes, and modern CSS selectors for Original EPUB mode.\n• New Settings → Download Fonts over Wi-Fi (up to 6 fallback fonts) and automatic KOReader sync confirmation.\n• Faster continuous page turns, quicker large EPUB loading, and smoother chapter transitions.\n• Better overnight battery life (single-press wake from Auto Power Off, faster panel power-off) and fixed 'Progress not saved' & Settings saving.",
-      "notes_vi": "• Cải tiến Dark Mode: hết nháy trắng & giật, nền đen sâu đều màu hơn (Light Mode giữ nguyên lật trang gốc).\n• Giữ yên Header & Footer không nháy, chữ đậm sắc nét hơn, căn đều lề trên/dưới và chỉnh Full Refresh theo bước 5 trang.\n• Nâng cấp CSS cho Original EPUB: hỗ trợ chữ hoa thả dòng (Drop Cap), chỉ số trên (chú thích mũ) và bộ chọn CSS mới.\n• Thêm tải font qua Wi-Fi (hỗ trợ đến 6 font dự phòng) và tự động xác nhận đồng bộ KOReader.\n• Tăng tốc lật trang liên tục, mở EPUB lớn nhanh hơn và chuyển chương mượt hơn.\n• Tối ưu pin qua đêm (bấm nhẹ 1 lần mở máy sau Auto Power Off), sửa triệt để lỗi 'Progress not saved' và lỗi lưu Settings."
-    },
-    {
-      "version": "1.0.0",
-      "published_at": "2026-12-10",
-      "file": "pico-page-vietnam-1.0.0-read_pico.bin",
-      "size": 2951136,
-      "sha256": "8695eaa10111ab2b50371288caa6a29180adb207363de865f2ae9314f7e6105e",
-      "notes": "• Initial Pico Page VietNam 1.0.0 release for Read Pico (ESP32-S3) by kientran.\n• Embedded Literata font (OFL 1.1), removed Chinese locales/fonts/GB18030 (~2.81 MiB, 60% OTA free).\n• Dark Mode, Footnote Popup, Vietnamese justification, Header/Footer/Progress Bar & instant Pages count.\n• Library EPUB metadata + battery/clock (UTC+7), latest book sleep cover, English p-i-c-o default sleep cover.\n• Built-in File Explorer under Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (remap K1/K2/K3 + 3x3 reading grid), single-flash full refresh, Auto Sleep & Auto Power Off, PC clock auto-sync.",
-      "notes_vi": "• Phát hành chính thức Pico Page VietNam 1.0.0 cho Read Pico (ESP32-S3) bởi kientran.\n• Nhúng sẵn font Literata, gỡ bỏ tiếng Trung & tối ưu dung lượng (~2.81 MiB, trống 60% OTA).\n• Dark Mode, Popup chú thích, canh đều tiếng Việt, Header/Footer/Progress Bar & hiển thị ngay số trang.\n• Thư viện metadata EPUB + pin/đồng hồ (UTC+7), hiện bìa sách gần nhất khi sleep ở Library, ảnh ngủ p-i-c-o tiếng Anh.\n• Trình duyệt File Explorer trong Wi-Fi & Transfer & File Explorer.\n• Controls & Touch (tùy biến K1/K2/K3 + lưới 3×3), nháy 1 lần khi refresh, Auto Sleep & Auto Power Off, tự đồng bộ giờ PC."
-    }
-  ]
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "latest":  "2.1.0",
+    "releases":  [
+                     {
+                         "version":  "2.1.0",
+                         "published_at":  "2026-12-27",
+                         "file":  "pico-page-vietnam-2.1.0-read_pico.bin",
+                         "size":  3547088,
+                         "sha256":  "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
+                         "notes":  "• Reading Line (Off/Dash/Dot, Text/Full) \u0026 maximized Typography Live Preview.\n• New Bookshelf lockscreens: Stack v2 (with chapter \u0026 progress) and 35mm Film.\n• Battery \u0026 Usage manager: 7-day chart, voltage, 48h estimate \u0026 Hourly Usage.\n• Direct-IP 3-tab Wi-Fi Transfer (SD manager, 684×1216 Lock Screen cropper, 64 KB FileImport).\n• 32-phase Balanced GL16 (ink=0, +33% anti-ghosting, queued turns), Anti-aliasing On/Off \u0026 sharper EPUB images.\n• K1/K2/K3 None option, Embedded fonts toggle, 8 KB USB DMA \u0026 1 MB PSRAM image cache.",
+                         "notes_vi":  "• Reading Line (Off/Dash/Dot, Text/Full) \u0026 mở rộng tối đa Live Preview.\n• Màn hình khóa mới: Stack v2 (kèm chương \u0026 tiến độ) và 35mm Film.\n• Quản lý pin (Battery \u0026 Usage): biểu đồ 7 ngày, điện áp V, ước tính 48h \u0026 Hourly Usage.\n• Wi-Fi Transfer IP trực tiếp 3 tab (quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB).\n• Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off \u0026 ảnh EPUB sắc nét hơn.\n• Tùy chọn None cho K1/K2/K3, Embedded fonts, USB DMA 8 KB \u0026 đệm ảnh 1 MB PSRAM."
+                     },
+                     {
+                         "version":  "2.0.1",
+                         "published_at":  "2026-12-21",
+                         "file":  "pico-page-vietnam-2.0.1-read_pico.bin",
+                         "size":  3324544,
+                         "sha256":  "503bda92bf7cb2df965b78702ded6ca54a1c0d1617e8af6ff45d81303bd7796f",
+                         "notes":  "• Added Stable / Beta OTA update channel toggle in Settings -\u003e Firmware Update (identical to 2.0.0 otherwise).",
+                         "notes_vi":  "• Thêm công tắc kênh cập nhật OTA Stable / Beta trong Settings -\u003e Firmware Update (giữ nguyên toàn bộ 2.0.0)."
+                     },
+                     {
+                         "version":  "2.0.0",
+                         "published_at":  "2026-12-20",
+                         "file":  "pico-page-vietnam-2.0.0-read_pico.bin",
+                         "size":  3317600,
+                         "sha256":  "7cf41f7466f56a3ca6bae5542648635cc045b4808c81daf5af84f722deafa087",
+                         "notes":  "• Complete Literata Duo editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.\n• Unified 1-row in-book menu (Contents · Layout · Sync · Mode) with enlarged Live Preview and wrap-around pagination.\n• New Bookshelf Collage lock screen with 15° tilted real book covers, Recent/Random toggle, custom title, and live preview.\n• Upgraded File Explorer with Copy/Paste, Move, Rename, New Folder, and Delete.\n• Added Header \u0026 Footer dropdown menus and readable PicoPage/books/\u003cBook Name\u003e/ progress folders.\n• Updated Help hardware guide for Read Pico (K1/K2/K3 \u0026 3×3 touch) and fixed Quick Jump cursor \u0026 truncated labels.",
+                         "notes_vi":  "• Thiết kế lại toàn bộ giao diện theo phong cách Literata Duo gọn gàng, tương phản cao trên mọi tab và màn hình con.\n• Gộp menu đọc sách thành 1 hàng (Contents · Layout · Sync · Mode), mở rộng khung Live Preview và lật trang xoay vòng.\n• Thêm màn hình khóa Bookshelf Collage ghép bìa sách thật nghiêng 15°, chọn Recent/Random, tiêu đề tùy chỉnh và xem trước.\n• Nâng cấp File Explorer với đầy đủ Copy/Paste, Move, Rename, New Folder và Delete.\n• Thêm menu droplist cho Header \u0026 Footer và lưu tiến độ theo tên sách dễ đọc trong PicoPage/books/.\n• Cập nhật Help chuẩn phần cứng Read Pico (K1/K2/K3 \u0026 lưới 3×3), sửa canh giữa con trỏ Quick Jump và lỗi cắt chữ."
+                     }
+                 ]
 }

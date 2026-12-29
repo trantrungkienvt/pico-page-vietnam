@@ -1415,7 +1415,8 @@
       releases.forEach((rel) => {
         const opt = document.createElement("option");
         opt.value = rel.version;
-        const badge = rel.version === latestVersion ? ` (${t("tagLatest")})` : "";
+        const isBeta = rel.channel === "beta" || /-(beta|rc)/i.test(rel.version);
+        const badge = isBeta ? " (Beta)" : (rel.version === latestVersion ? ` (${t("tagLatest")})` : "");
         opt.textContent = `v${rel.version}${badge}  ·  ${rel.published_at || ""}`;
         if (rel.version === cur) opt.selected = true;
         sel.appendChild(opt);
@@ -1433,7 +1434,8 @@
       const lines = rawNotes.split("\n").map((s) => s.replace(/^[•\-*]\s*/, "").trim()).filter(Boolean);
       $("relNotesList").innerHTML = lines.map((l) => `<li></li>`).join("");
       $("relNotesList").querySelectorAll("li").forEach((li, i) => { li.textContent = lines[i]; });
-      const isOlder = Boolean(latestVersion && manifest.version !== latestVersion);
+      const isBeta = manifest.channel === "beta" || /-(beta|rc)/i.test(manifest.version);
+      const isOlder = Boolean(!isBeta && latestVersion && manifest.version !== latestVersion);
       $("olderVersionBanner").classList.toggle("show", isOlder);
       if (mode === "official") $("progressSummary").textContent = `v${manifest.version} · ${sizeMb}`;
       updateFlashButton();
@@ -1560,8 +1562,28 @@
         if (relRes.ok) {
           const data = await relRes.json();
           if (Array.isArray(data.releases) && data.releases.length) {
-            releases = data.releases;
+            releases = data.releases.slice();
             latestVersion = data.latest || releases[0].version;
+            try {
+              const betaRes = await fetch("./manifest-beta.json", { cache: "no-store" });
+              if (betaRes.ok) {
+                const beta = await betaRes.json();
+                if (beta && beta.version && !releases.some((r) => r.version === beta.version)) {
+                  const betaFile = beta.file || (beta.url ? beta.url.split("/").pop() : "");
+                  releases.unshift({
+                    version: beta.version,
+                    channel: "beta",
+                    published_at: beta.published_at || "",
+                    file: betaFile,
+                    url: beta.url || "",
+                    size: beta.size || 0,
+                    sha256: beta.sha256 || "",
+                    notes: beta.notes || "",
+                    notes_vi: beta.notes_vi || beta.notes || "",
+                  });
+                }
+              }
+            } catch (_) {}
             manifest = releases.find((r) => r.version === latestVersion) || releases[0];
             renderVersionSelect();
             renderSelectedRelease();
