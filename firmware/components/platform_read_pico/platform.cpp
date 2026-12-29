@@ -320,8 +320,21 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
     return false;
 }
 
+constexpr std::array<std::uint8_t, 256> make_text_gray10_lut() {
+    std::array<std::uint8_t, 256> lut{};
+    constexpr auto map_nibble = [](unsigned n) constexpr -> unsigned {
+        return n <= 8u ? n : (n <= 10u ? 8u : 15u);
+    };
+    for (unsigned b = 0; b < 256u; ++b) {
+        lut[b] = static_cast<std::uint8_t>((map_nibble(b >> 4) << 4) | map_nibble(b & 0xFu));
+    }
+    return lut;
+}
+constexpr auto kTextGray10Byte = make_text_gray10_lut();
+
 // Xtensa GCC 15 spills registers in the pixel loop when this function is inlined into present().
-[[gnu::noinline]] void copy_portrait(const std::uint8_t* packed) {
+template<bool QuantizeText>
+[[gnu::noinline]] void copy_portrait_impl(const std::uint8_t* packed) {
     constexpr int source_stride = width / 2;
     constexpr int native_stride = height / 2;
     constexpr int band = 64;
@@ -338,8 +351,12 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
             const auto* row2 = row1 + source_stride;
             const auto* row3 = row2 + source_stride;
             for (int column = first / 2; column < last / 2; ++column) {
-                const auto even = row0[column] | (std::uint32_t{row2[column]} << 8);
-                const auto odd = row1[column] | (std::uint32_t{row3[column]} << 8);
+                const std::uint32_t b0 = QuantizeText ? kTextGray10Byte[row0[column]] : row0[column];
+                const std::uint32_t b1 = QuantizeText ? kTextGray10Byte[row1[column]] : row1[column];
+                const std::uint32_t b2 = QuantizeText ? kTextGray10Byte[row2[column]] : row2[column];
+                const std::uint32_t b3 = QuantizeText ? kTextGray10Byte[row3[column]] : row3[column];
+                const auto even = b0 | (b2 << 8);
+                const auto odd = b1 | (b3 << 8);
                 const auto exchange = (even ^ (odd << 4)) & high_nibbles;
                 const std::uint16_t left = even ^ exchange;
                 const std::uint16_t right = odd ^ (exchange >> 4);
@@ -350,6 +367,11 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
             }
         }
     }
+}
+
+void copy_portrait(const std::uint8_t* packed, bool quantize_text) {
+    if (quantize_text) copy_portrait_impl<true>(packed);
+    else copy_portrait_impl<false>(packed);
 }
 
 void observe_card() {
@@ -963,7 +985,7 @@ bool power_off(std::string& error) {
     error.clear();
     if (!on_owner(error) || !ready || usb_owns_card) return false;
     if (motion_mode.load(std::memory_order_relaxed) > 0 && accelerometer) set_motion_gesture_mode(0, 2);
-    if (panel_power.shutdown_unconfirmed() && !shutdown_panel(error)) return false;
+    if (!shutdown_panel(error)) return false;
     const auto* snapshot = read_pico_pmu_get();
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
         return failure(error, "PMU power-off unavailable", ESP_ERR_NOT_SUPPORTED);
@@ -1025,7 +1047,7 @@ bool release_card_for_usb(std::string& error) {
 
 bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
              std::string& error, std::optional<RefreshRegion> region, bool changed_pixels_only,
-             bool hold_unchanged_footer) {
+             bool hold_unchanged_footer, bool text_gray_quantize) {
     error.clear();
     if (!on_owner(error)) return false;
     if (!display_ready || packed == nullptr || size != framebuffer_bytes ||
@@ -1038,17 +1060,20 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     }
     if (panel_power.shutdown_unconfirmed() && !finish_panel_shutdown(error)) return false;
     const bool clear = full_clean || !baseline_valid;
+    const bool dark_frame = !clear && !region &&
+        packed[0] == 0x00u && packed[width / 2 - 1] == 0x00u &&
+        packed[size - width / 2] == 0x00u && packed[size - 1] == 0x00u;
+    const bool quantize_text = text_gray_quantize && !clear && !region && !dark_frame &&
+        !changed_pixels_only && page_waveform == PageWaveform::Gray16;
     set_performance(true);
     const auto started = esp_timer_get_time();
-    copy_portrait(packed);
-    const bool unchanged = !clear && std::memcmp(display.front_fb, display.back_fb, framebuffer_bytes) == 0;
+    copy_portrait(packed, quantize_text);
+    const bool unchanged = !clear && !text_gray_quantize &&
+        std::memcmp(display.front_fb, display.back_fb, framebuffer_bytes) == 0;
     const auto copied = esp_timer_get_time();
     timing = {copied - started, 0, 0};
     if (unchanged) return true;
     const EpdWaveform* pixel_table = nullptr;
-    const bool dark_frame = !clear && !region &&
-        packed[0] == 0x00u && packed[width / 2 - 1] == 0x00u &&
-        packed[size - width / 2] == 0x00u && packed[size - 1] == 0x00u;
     if (dark_frame) {
         pixel_table = page_waveform == PageWaveform::Gray8 ? equalize_black_gray8.prepare(E0470_GRAY8_WAVEFORM)
                                                            : equalize_black_gray16.prepare(E0470_WAVEFORM);

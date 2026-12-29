@@ -31,7 +31,8 @@ DisplayInfo display_info();
  */
 bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
              std::string& error, std::optional<RefreshRegion> region = std::nullopt,
-             bool changed_pixels_only = false, bool hold_unchanged_footer = false);
+             bool changed_pixels_only = false, bool hold_unchanged_footer = false,
+             bool text_gray_quantize = false);
 
 /**
  * Confirms panel shutdown on the application task, including after partial initialization.

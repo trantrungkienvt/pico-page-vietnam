@@ -599,11 +599,14 @@ Presentation present(pico_page::ReaderApp &app) {
             {app.pending_frame()->token.session, app.pending_frame()->token.layout,
              presentation_sequence, app.pending_frame()->token.request,
              static_cast<std::uint32_t>(app.pending_frame()->purpose)});)
+        const bool is_body_page = app.pending_frame()->purpose == pico_page::FramePurpose::Body;
+        const bool is_full_clean = app.pending_frame()->refresh == pico_page::RefreshIntent::FullClean;
         const bool okay = pico_page::platform::present(
             app.canvas().data(), app.canvas().pixels().size(),
-            app.pending_frame()->refresh == pico_page::RefreshIntent::FullClean, error, app.pending_frame()->region,
+            is_full_clean, error, app.pending_frame()->region,
             app.pending_frame()->changed_pixels_only,
-            app.pending_frame()->purpose == pico_page::FramePurpose::Body && app.has_reading_footer());
+            is_body_page && app.has_reading_footer(),
+            is_body_page && !is_full_clean);
         PP_DIAGNOSTIC(const auto frame_present_finished = esp_timer_get_time();)
         if (flash_lock) xSemaphoreGive(flash_lock);
         PP_DIAGNOSTIC(diag::end(measurement, okay ? diag::Outcome::Success : diag::Outcome::Failure);)
@@ -1196,6 +1199,24 @@ void pico_page::runtime::run() {
                     continue;
                 }
                 physical_sequence = ++input_sequence;
+                if ((event.kind == EventKind::K1 || event.kind == EventKind::K3) &&
+                    app->view() == pico_page::View::Reading && !app->keyboard_visible()) {
+                    const bool queued = event.time_us < settled_us;
+                    const bool during_frame = queued && last_input_frame &&
+                        last_input_frame->view == app->view() &&
+                        event.time_us >= last_input_frame->started_us;
+                    const bool allow_queued_turn = during_frame &&
+                        last_input_frame->purpose == pico_page::FramePurpose::Body;
+                    if (!queued || allow_queued_turn) {
+                        pico_page::platform::Event synthetic_end = event;
+                        synthetic_end.phase = pico_page::platform::EventPhase::End;
+                        dispatch_tap(event, synthetic_end);
+                        physical_suppressed = true;
+                        physical_sequence = 0;
+                        present(*app);
+                        continue;
+                    }
+                }
                 if (event.kind == EventKind::Touch && event.time_us >= settled_us &&
                     app->can_drag_selection_at(event.x, event.y)) {
                     continuous_contact = true;
