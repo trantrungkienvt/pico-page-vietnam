@@ -1,16 +1,16 @@
 {
-  "manifest": 2,
-  "channel": "beta",
-  "board": "read_pico",
-  "layout": "ota7",
-  "version": "2.3.0-beta.6",
-  "published_at": "2026-12-29",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.6-read_pico.bin",
-  "size": 3570352,
-  "sha256": "8f82a41d8fae17bf6f864f23d48d3cc9a97db70f18d0d9b80b93e4ab095512d1",
-  "data_schema": {
-    "progress": 2,
-    "config": 1
-  },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+    "manifest":  2,
+    "channel":  "beta",
+    "board":  "read_pico",
+    "layout":  "ota7",
+    "version":  "2.3.0-beta.6",
+    "published_at":  "2026-12-29",
+    "url":  "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.6-read_pico.bin",
+    "size":  3570352,
+    "sha256":  "8f82a41d8fae17bf6f864f23d48d3cc9a97db70f18d0d9b80b93e4ab095512d1",
+    "data_schema":  {
+                        "progress":  2,
+                        "config":  1
+                    },
+    "notes":  "- Balanced đọc chữ 27 pha (~299 ms): hiện chữ tức thì pha 0 (13B chuẩn hãng), xen xung B/W chống nháy AA, xóa trắng 24W chống hồi mực \u0026 chổi nền 15-\u003e15 (2W)\n- Gộp xả cân bằng DC vào đúng 1 nhịp Full Refresh gọn (16–22 đen -\u003e 13 trắng -\u003e 3 hold)\n- Fast 34 pha (Gray8 + 4 pha trắng đuôi) \u0026 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa \u0026 đệm lùi trang tức thì (prev_bitmap)\n- Tối ưu lật trang: giữ rail cao áp 30s, bỏ memcmp thừa \u0026 lật trang tức thì trên phím K1/K3"
 }
