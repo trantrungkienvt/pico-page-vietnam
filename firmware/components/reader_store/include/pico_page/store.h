@@ -120,7 +120,7 @@ struct ReaderSettings {
     int fast_full_refresh_pages = 15;
     static constexpr const char* default_library_root = "Books";
     std::vector<std::string> library_roots = {default_library_root};
-    std::string library_view = "list";
+    std::string library_view = "grid";
     std::string library_folders = "first";  // Global only: first or recent.
     std::string library_sort = "recent";  // Global only: recent, name or name_desc.
     std::vector<std::string> dictionary_enabled;  // Global only; ordered metadata paths below Dictionaries/.

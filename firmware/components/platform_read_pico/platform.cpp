@@ -83,7 +83,7 @@ int valley_quiet_samples = 0;
 int acc_hist_count = 0;
 int acc_x1 = 0, acc_y1 = 0, acc_z1 = 0;
 int acc_x2 = 0, acc_y2 = 0, acc_z2 = 0;
-int acc_bx = 0, acc_by = 0, acc_bz = 0;
+int acc_bx16 = 0, acc_by16 = 0, acc_bz16 = 0;
 constexpr int kAccRingSize = 40;  // 200ms history at 200Hz
 int acc_ring_bx[kAccRingSize]{};
 int acc_ring_by[kAccRingSize]{};
@@ -587,38 +587,45 @@ void sample_touch(void*) {
             sc7a20h_sample_t acc{};
             if (sc7a20h_read(accelerometer, &acc) == ESP_OK && (acc.status & 0x08)) {
                 if (acc_hist_count == 0) {
-                    acc_bx = acc.x_mg; acc_by = acc.y_mg; acc_bz = acc.z_mg;
+                    acc_bx16 = acc.x_mg * 16; acc_by16 = acc.y_mg * 16; acc_bz16 = acc.z_mg * 16;
                     for (int i = 0; i < kAccRingSize; ++i) {
-                        acc_ring_bx[i] = acc_bx;
-                        acc_ring_by[i] = acc_by;
-                        acc_ring_bz[i] = acc_bz;
+                        acc_ring_bx[i] = acc.x_mg;
+                        acc_ring_by[i] = acc.y_mg;
+                        acc_ring_bz[i] = acc.z_mg;
                     }
                     acc_ring_idx = 0;
                     ++acc_hist_count;
                 } else {
-                    // Slew-rate-clamped gravity baseline: tracks slow posture changes without
-                    // getting polluted by sharp tap impulses.
-                    acc_bx += std::clamp((acc.x_mg - acc_bx) / 8, -15, 15);
-                    acc_by += std::clamp((acc.y_mg - acc_by) / 8, -15, 15);
-                    acc_bz += std::clamp((acc.z_mg - acc_bz) / 8, -15, 15);
-                    const int old_bx = acc_ring_bx[acc_ring_idx];
-                    const int old_by = acc_ring_by[acc_ring_idx];
-                    const int old_bz = acc_ring_bz[acc_ring_idx];
-                    acc_ring_bx[acc_ring_idx] = acc_bx;
-                    acc_ring_by[acc_ring_idx] = acc_by;
-                    acc_ring_bz[acc_ring_idx] = acc_bz;
-                    acc_ring_idx = (acc_ring_idx + 1) % kAccRingSize;
+                    // Slew-rate-clamped Q4 gravity baseline: frozen during Peak1 (35ms)
+                    // so Tap #1 never pollutes gravity or triggers false pre-motion lockout.
+                    if (tap_state != TapState::Peak1) {
+                        acc_bx16 += std::clamp((acc.x_mg * 16 - acc_bx16) / 8, -240, 240);
+                        acc_by16 += std::clamp((acc.y_mg * 16 - acc_by16) / 8, -240, 240);
+                        acc_bz16 += std::clamp((acc.z_mg * 16 - acc_bz16) / 8, -240, 240);
+                    }
+                    const int acc_bx = acc_bx16 / 16;
+                    const int acc_by = acc_by16 / 16;
+                    const int acc_bz = acc_bz16 / 16;
+                    if (tap_state != TapState::Peak1) {
+                        const int old_bx = acc_ring_bx[acc_ring_idx];
+                        const int old_by = acc_ring_by[acc_ring_idx];
+                        const int old_bz = acc_ring_bz[acc_ring_idx];
+                        acc_ring_bx[acc_ring_idx] = acc_bx;
+                        acc_ring_by[acc_ring_idx] = acc_by;
+                        acc_ring_bz[acc_ring_idx] = acc_bz;
+                        acc_ring_idx = (acc_ring_idx + 1) % kAccRingSize;
 
-                    // Continuous 200ms motion/tilt lockout: setting down on a table, picking up,
-                    // or flicking wrist shifts gravity >= 180mg and locks out taps for 320ms.
-                    const int pre_motion = std::abs(acc_bx - old_bx) +
-                                           std::abs(acc_by - old_by) +
-                                           std::abs(acc_bz - old_bz);
-                    if (pre_motion >= 180) {
-                        motion_lockout_until = now + 320'000;
-                        tap_state = TapState::Idle;
-                        tap_first_us = 0;
-                        valley_quiet_samples = 0;
+                        // Continuous 200ms motion/tilt lockout: setting down on a table, picking up,
+                        // or flicking wrist shifts gravity >= 180mg and locks out taps for 320ms.
+                        const int pre_motion = std::abs(acc_bx - old_bx) +
+                                               std::abs(acc_by - old_by) +
+                                               std::abs(acc_bz - old_bz);
+                        if (pre_motion >= 180) {
+                            motion_lockout_until = now + 320'000;
+                            tap_state = TapState::Idle;
+                            tap_first_us = 0;
+                            valley_quiet_samples = 0;
+                        }
                     }
 
                     if (acc_hist_count >= 2) {
@@ -644,7 +651,12 @@ void sample_touch(void*) {
                         } else if (tap_state == TapState::Valley) {
                             // Quiet Valley: wait for 3 consecutive quiet samples (15ms)
                             // so Tap #1 ringing finishes cleanly without blocking fast double-taps.
-                            if (std::abs(acc.z_mg - acc_bz) < (base_ths / 3)) {
+                            // Reject sustained impacts/table placement that fail to settle within 90ms.
+                            if (now - tap_first_us > 90'000) {
+                                tap_state = TapState::Idle;
+                                tap_first_us = 0;
+                                valley_quiet_samples = 0;
+                            } else if (std::abs(acc.z_mg - acc_bz) < (base_ths / 3)) {
                                 if (++valley_quiet_samples >= 3) {
                                     tap_state = TapState::Armed2;
                                 }
@@ -655,7 +667,7 @@ void sample_touch(void*) {
 
                         if (now >= motion_lockout_until && now >= tap_rearm_us &&
                             now - last_touch_us >= 200'000 &&
-                            lateral_dev < 180 && dz < 1400) {
+                            lateral_dev < std::max(180, dz / 2) && dz < 1400) {
                             if (tap_state == TapState::Idle) {
                                 if (dz >= base_ths && z_rise >= base_ths / 2 &&
                                     dz * 4 >= (dx + dy) * 3) {
