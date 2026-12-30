@@ -12,5 +12,5 @@
     "progress": 2,
     "config": 1
   },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+  "notes": "- Balanced đọc chữ Text16 v4 (23 pha ≈ 255 ms): trần đen chuẩn hãng E0470 (13B, hết dính mực chữ đậm, 0->0 giữ nguyên), vẽ 16 mức xám thật căn trái từ 0 ms (0% nháy AA, 0% răng cưa), xóa 20W..9W căn phải chốt trước 3 hold (không hồi mực, không vùng xám quanh text), bù nền trắng 1W & giữ rail 8s\n- Fast đọc chữ Text4 v4 (21 pha ≈ 233 ms): 4 mức xám trần 13B căn trái chống nháy AA, xóa 18W..9W căn phải & bù nền trắng 1W\n- Tăng tốc mở máy sau Deep Sleep / Auto Power-Off (cắt ~3–5 giây): nhảy thẳng vào sách đang đọc, hoãn quét thư viện SD, cache book_id bền vững trên SD, tắt SPIRAM memtest, bỏ quét 112 địa chỉ I2C thừa & mount SD song song\n- Gộp xả cân bằng DC vào 1 nhịp Full Refresh gọn (16–22 đen -> 13 trắng -> 3 hold) & ghi log đo thời gian mở máy vào sleep_diag.log\n- Tự động Full Clean trang có ảnh minh họa, đệm lùi trang tức thì (prev_bitmap), bỏ memcmp thừa & lật trang tức thì K1/K3"
 }
