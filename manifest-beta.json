@@ -3,14 +3,14 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.3.0-beta.9",
+  "version": "2.3.0-beta.10",
   "published_at": "2026-12-30",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.9-read_pico.bin",
-  "size": 3574048,
-  "sha256": "993eac8f976e7add439753c752eea8e114faf9f220f0eeb1c26c74e6449ca721",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.10-read_pico.bin",
+  "size": 3574240,
+  "sha256": "65786a687dca24c223bce3f49efdc0fcf8e905917de6bc80b1e360ba1a54b13e",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "- Balanced đọc chữ Text16 v3 (21 pha ≈ 233 ms): nhanh gần gấp đôi, đủ 16 mức xám thật mượt không răng cưa, xóa bóng mờ bằng bảng gốc du.h hãng E0470 (18W..7W, 0 chớp đen), cân bằng DC = 0 tuyệt đối (-18B/+18W), bù nền trắng toàn trang 1W & giảm giữ rail về 8s\n- Fast đọc chữ Text4 v3 (19 pha ≈ 211 ms): 4 mức xám mượt trực tiếp, cân bằng DC = 0 & bù nền trắng 1W\n- Tăng tốc mở máy sau Deep Sleep / Auto Power-Off (cắt ~3–5 giây): nhảy thẳng vào sách đang đọc, hoãn quét thư viện SD, cache book_id bền vững trên SD, tắt SPIRAM memtest, bỏ quét 112 địa chỉ I2C thừa & mount SD song song\n- Gộp xả cân bằng DC vào 1 nhịp Full Refresh gọn (16–22 đen -> 13 trắng -> 3 hold) & ghi log đo thời gian mở máy vào sleep_diag.log\n- Tự động Full Clean trang có ảnh minh họa, đệm lùi trang tức thì (prev_bitmap), bỏ memcmp thừa & lật trang tức thì K1/K3"
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
