@@ -3,14 +3,14 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.3.0-beta.7",
+  "version": "2.3.0-beta.8",
   "published_at": "2026-12-30",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.7-read_pico.bin",
-  "size": 3569984,
-  "sha256": "87f6d67314954b35a3376b3adb7f15b35f5684e4b5d3c517c60b5aaac77d2941",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.8-read_pico.bin",
+  "size": 3569360,
+  "sha256": "80cfe357f22da3e6bf85fceeb77c36c42e6b4a37d553f08f11cb4630ade79f8c",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "- Balanced đọc chữ 27 pha Chuẩn Hãng (~299 ms): giữ nguyên 100% cột xóa trắng đảo cực E0470 (1..4B + 18W + WBWW), khôi phục 6..11W xóa chữ chồng chữ (hết dính mực), xen xung B/W chống nháy AA & nền trắng 1W chuẩn hãng\n- Gộp xả cân bằng DC vào đúng 1 nhịp Full Refresh gọn (16–22 đen -> 13 trắng -> 3 hold)\n- Fast 34 pha (Gray8 + 4 pha trắng đuôi) & 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa & đệm lùi trang tức thì (prev_bitmap)\n- Tối ưu lật trang: giữ rail cao áp 30s, bỏ memcmp thừa & lật trang tức thì trên phím K1/K3"
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
