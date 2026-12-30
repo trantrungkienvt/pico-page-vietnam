@@ -193,12 +193,16 @@ class ReaderApp {
     /** Drops all verified identities before storage can change outside this application. */
     void invalidate_identity_cache();
     bool set_diagnostic_transfer(bool active);
-    bool initialize();
+    bool initialize(bool resume_last_book = false);
 #ifndef ESP_PLATFORM
     void set_statistics_clock_for_test(std::function<StatisticsClock()> source);
 #endif
     /** Refuses during active sync or portal work; cancelled HTTP may drain while local reading resumes. */
     bool open_book(const std::string &relative_path);
+    /** True when a book is currently open (including while sleeping from a reading screen). */
+    bool in_book() const;
+    /** Number of full-file identity hash scans performed since boot (0 means cache hit). */
+    std::uint64_t identity_hash_scans() const;
     /** Updates the battery reading; nullopt means unknown. Call regularly on the owning task.
      * Set allow_refresh=false while input is pending or active; the snapshot still updates.
      * Charging is independent of percentage validity and permits installation below 20%. */

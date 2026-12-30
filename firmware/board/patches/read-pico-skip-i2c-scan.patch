@@ -1,0 +1,42 @@
+--- a/read_pico_board.c
++++ b/read_pico_board.c
+@@ -131,6 +131,7 @@ static lcd_bus_config_t lcd_config = {
+     },
+ };
+ 
++#if 0
+ static const char* i2c_dev_name(uint8_t addr) {
+     switch (addr) {
+         case 0x15: return "CST836U";
+@@ -148,6 +149,7 @@ static const char* i2c_dev_name(uint8_t addr) {
+         default: return NULL;
+     }
+ }
++#endif
+ 
+ static esp_err_t i2c_probe(uint8_t addr) {
+     return i2c_master_probe(s_i2c_bus, addr, 50);
+@@ -205,6 +207,7 @@ static void i2c_bus_recover(void) {
+     }
+ }
+ 
++#if 0
+ static void i2c_scan_bus(void) {
+     int found = 0;
+     ESP_LOGI(TAG, "I2C scan SCL=%d SDA=%d 400kHz", EPD_I2C_SCL, EPD_I2C_SDA);
+@@ -234,6 +237,7 @@ static void i2c_scan_bus(void) {
+         ESP_LOGI(TAG, "I2C scan: %d device(s)", found);
+     }
+ }
++#endif
+ 
+ static esp_err_t fca_expect_reg(uint8_t reg, uint8_t expected, const char* name) {
+     uint8_t actual = 0;
+@@ -260,7 +264,6 @@ static esp_err_t fca9555_selftest(void) {
+     uint8_t regs[IOE_REG_COUNT] = { 0 };
+ 
+     ESP_LOGI(TAG, "FCA9555 self-test start, addr=0x%02X (A2=1 A1=0 A0=0)", FCA9555_ADDR_DEFAULT);
+-    i2c_scan_bus();
+ 
+     esp_err_t err = i2c_probe(FCA9555_ADDR_DEFAULT);
+     if (err != ESP_OK) {

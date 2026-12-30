@@ -32,32 +32,17 @@ bool build_equalize_black_waveform(const std::uint8_t* source, std::size_t sourc
 
 /**
  * Builds a Read Pico E0470 page-turn waveform from a vendor LUT:
- * - Preserves all vendor erase/saturation phases for full DC balance.
+ * - Preserves all 16 vendor grayscale levels and erase/saturation phases.
  * - Drops white-erase pulses on equal black->black (0->0) transitions so
  *   overlapping black strokes do not flicker.
- * - Optionally inserts `extra_white_phases` whole-screen white-push phases
- *   (to == 15, all from 0..15) immediately before the vendor trailing hold
- *   phases so column voltages always discharge cleanly.
+ * - Optionally inserts `extra_white_phases` erasure phases ONLY for non-white
+ *   pixels turning white (0..14 -> 15) immediately before trailing holds, while
+ *   keeping white-background maintenance (15 -> 15) at a single factory 1W tick
+ *   on the final active phase so white background DC bias never compounds.
  */
 bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
                          std::size_t phases, std::size_t extra_white_phases,
                          std::uint8_t* destination, std::size_t destination_bytes,
                          std::size_t& out_phases);
-
-/**
- * Builds a 27-phase (24 active + 3 trailing hold, ~299 ms) factory-aligned
- * text-reading GL16 LUT from vendor E0470_WAVEFORM (GL16 37p):
- * - White erasure (0..8 -> 15): 100% unmodified vendor E0470 GL16 reverse-shake
- *   (1..4B + 17..18W + WBWW), right-aligned to end at phase 23 (zero kickback).
- * - Non-white targets (15 -> 0..8 and overlap 0..8 -> 0..8): right-aligned to
- *   phase 23, keeping 6..11W leading white erase on overlaps (no ink-sticking),
- *   holding equal non-white pixels (no flicker), plus B/W anti-AA-flicker swap.
- * - White background (15 -> 15): factory 1W maintenance tick at phase 23.
- */
-inline constexpr std::size_t kFastCleanTextPhases = 27;
-inline constexpr int kFastCleanTextBgWhiteTicks = 1;
-bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t gl16_bytes,
-                                    std::size_t gl16_phases,
-                                    std::uint8_t* destination, std::size_t destination_bytes);
 
 }

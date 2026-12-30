@@ -31,6 +31,12 @@ Battery battery();
  */
 /** Sets the staged auto power-off delay during sleep in minutes (0 disables auto power-off). */
 void set_auto_power_off_minutes(int minutes);
+/** Records whether a book is actively open when entering sleep so auto power-off can fast-resume it on next wake. */
+void set_sleep_resume_book(bool reading);
+/** Returns true once on boot if waking from auto power-off while reading a book. */
+bool take_deep_sleep_resume_book();
+/** Appends a millisecond wake-stage telemetry entry to sleep_diag.log. */
+void log_wake_timing(const char* detail);
 /** Enables power-button short-press (<450ms) page-turn mode while reading. */
 void set_power_button_turn_mode(bool enabled);
 /** Configures SC7A20H motion gesture while reading (mode: 0=off, 1=double-tap back, 2=wrist flick; sensitivity: 1=soft, 2=normal, 3=firm). */

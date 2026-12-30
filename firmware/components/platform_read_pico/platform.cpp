@@ -249,42 +249,16 @@ struct TurnWaveformTable {
         return &table;
     }
 };
-// Balanced: vendor 37-phase E0470 GL16 (11/5/3, full DC balance) + 0->0 no-erase.
-DRAM_ATTR TurnWaveformTable<E0470_GL16_FRAMES, 0, MODE_GL16> turn_gray16;
+// Balanced: vendor 37-phase E0470 GL16 (11/5/3, full 16-level gray) + 0->0 no-erase + 2W extra erasure on 0..14->15 (39p Low-Ghost, 1W white bg tick).
+DRAM_ATTR TurnWaveformTable<E0470_GL16_FRAMES, 2, MODE_GL16> turn_gray16;
 // Fast: vendor 30-phase Gray8 GL16 + 0->0 no-erase + 4 white-push phases (34 phases).
 DRAM_ATTR TurnWaveformTable<E0470_GRAY8_GL16_FRAMES, 4, MODE_GL16> turn_gray8;
 // 1-bit (Anti-aliasing Off): vendor 20-phase DU + 0->0 no-erase + 4 white-push phases (24 phases).
 DRAM_ATTR TurnWaveformTable<E0470_FULL_DU_FRAMES, 4, MODE_DU> turn_du;
-
-struct FastCleanTextTable {
-    std::uint8_t lut[kFastCleanTextPhases * waveform_phase_bytes]{};
-    EpdWaveformPhases phases{};
-    const EpdWaveformPhases* ranges[1]{&phases};
-    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
-    const EpdWaveformMode* modes[1]{&mode};
-    EpdWaveform table{1, 1, modes, nullptr};
-    bool ready = false;
-
-    const EpdWaveform* prepare(const EpdWaveform& source) {
-        if (!ready) {
-            const auto* gl16 = e0470_waveform_phases(&source, MODE_GL16);
-            if (source.num_temp_ranges != 1 || !gl16 || !gl16->luts || gl16->phases <= 0 ||
-                !build_fast_clean_text_waveform(gl16->luts,
-                                                static_cast<std::size_t>(gl16->phases) * waveform_phase_bytes,
-                                                static_cast<std::size_t>(gl16->phases),
-                                                lut, sizeof(lut))) return nullptr;
-            phases = *gl16;
-            phases.phases = static_cast<int>(kFastCleanTextPhases);
-            phases.luts = lut;
-            table.temp_intervals = source.temp_intervals;
-            ready = true;
-        }
-        return &table;
-    }
-};
-// Text-reading Balanced: 27-phase factory-aligned GL16 + anti-AA swap + 1W bg tick (~299 ms).
-DRAM_ATTR FastCleanTextTable fast_clean_text_gray16;
 int text_dc_debt_frames = 0;
+std::atomic<bool> sleep_resume_book_cfg{false};
+bool pending_deep_sleep_resume_book = false;
+constexpr char kWakeResumeFlagPath[] = "/sdcard/PicoPage/data/wake_resume.flag";
 
 bool failure(std::string& error, const char* operation, esp_err_t result) {
     error = std::string(operation) + ": " + esp_err_to_name(result);
@@ -350,21 +324,8 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
     return false;
 }
 
-constexpr std::array<std::uint8_t, 256> make_text_gray10_lut() {
-    std::array<std::uint8_t, 256> lut{};
-    constexpr auto map_nibble = [](unsigned n) constexpr -> unsigned {
-        return n <= 8u ? n : (n <= 10u ? 8u : 15u);
-    };
-    for (unsigned b = 0; b < 256u; ++b) {
-        lut[b] = static_cast<std::uint8_t>((map_nibble(b >> 4) << 4) | map_nibble(b & 0xFu));
-    }
-    return lut;
-}
-constexpr auto kTextGray10Byte = make_text_gray10_lut();
-
 // Xtensa GCC 15 spills registers in the pixel loop when this function is inlined into present().
-template<bool QuantizeText>
-[[gnu::noinline]] void copy_portrait_impl(const std::uint8_t* packed) {
+[[gnu::noinline]] void copy_portrait(const std::uint8_t* packed) {
     constexpr int source_stride = width / 2;
     constexpr int native_stride = height / 2;
     constexpr int band = 64;
@@ -381,12 +342,8 @@ template<bool QuantizeText>
             const auto* row2 = row1 + source_stride;
             const auto* row3 = row2 + source_stride;
             for (int column = first / 2; column < last / 2; ++column) {
-                const std::uint32_t b0 = QuantizeText ? kTextGray10Byte[row0[column]] : row0[column];
-                const std::uint32_t b1 = QuantizeText ? kTextGray10Byte[row1[column]] : row1[column];
-                const std::uint32_t b2 = QuantizeText ? kTextGray10Byte[row2[column]] : row2[column];
-                const std::uint32_t b3 = QuantizeText ? kTextGray10Byte[row3[column]] : row3[column];
-                const auto even = b0 | (b2 << 8);
-                const auto odd = b1 | (b3 << 8);
+                const auto even = row0[column] | (std::uint32_t{row2[column]} << 8);
+                const auto odd = row1[column] | (std::uint32_t{row3[column]} << 8);
                 const auto exchange = (even ^ (odd << 4)) & high_nibbles;
                 const std::uint16_t left = even ^ exchange;
                 const std::uint16_t right = odd ^ (exchange >> 4);
@@ -397,11 +354,6 @@ template<bool QuantizeText>
             }
         }
     }
-}
-
-void copy_portrait(const std::uint8_t* packed, bool quantize_text) {
-    if (quantize_text) copy_portrait_impl<true>(packed);
-    else copy_portrait_impl<false>(packed);
 }
 
 void observe_card() {
@@ -420,11 +372,34 @@ bool await_mount(std::string& error) {
     read_pico_sd_info_t info{};
     while (read_pico_sd_get_info(&info) == ESP_ERR_NOT_FINISHED &&
            esp_timer_get_time() < deadline) {
-        vTaskDelay(pdMS_TO_TICKS(20));
+        vTaskDelay(pdMS_TO_TICKS(5));
     }
     observe_card();
     error = mount_error;
     return mounted;
+}
+
+void write_wake_resume_flag(bool reading) {
+    if (!mounted) return;
+    if (!reading) {
+        std::remove(kWakeResumeFlagPath);
+        return;
+    }
+    mkdir("/sdcard/PicoPage", 0755);
+    mkdir("/sdcard/PicoPage/data", 0755);
+    if (std::FILE* f = std::fopen(kWakeResumeFlagPath, "wb")) {
+        const char mark = '1';
+        std::fwrite(&mark, 1, 1, f);
+        std::fclose(f);
+    }
+}
+
+bool consume_wake_resume_flag() {
+    if (!mounted) return false;
+    struct stat st{};
+    if (stat(kWakeResumeFlagPath, &st) != 0) return false;
+    std::remove(kWakeResumeFlagPath);
+    return true;
 }
 
 void append_sleep_diag_log(const char* event, const char* detail) {
@@ -873,15 +848,20 @@ bool initialize(std::string& error) {
 
     // Board initialization keeps SY_EN and VCOM_EN low. Its default VCOM is
     // only a driver RAM value until the first panel power-on.
+    const std::int64_t t_boot_start = esp_timer_get_time();
     epd_init(&epd_board_read_pico, &E0470_DISPLAY, EPD_LUT_1K);
     epd_set_rotation(EPD_ROT_INVERTED_PORTRAIT);
     if (epd_width() != height || epd_height() != width) {
         error = "Unexpected Read Pico panel geometry";
         return false;
     }
+    const std::int64_t t_after_epd = esp_timer_get_time();
     read_pico_pmu_config_t pmu = READ_PICO_PMU_CONFIG_DEFAULT();
     auto result = read_pico_pmu_init(read_pico_i2c_bus(), &pmu);
     if (result != ESP_OK) return failure(error, "PMU initialization; panel remains off", result);
+    const std::int64_t t_after_pmu = esp_timer_get_time();
+    // Kick off asynchronous SD mount early so it overlaps with RTC/VCOM/waveform/sensor/touch init (~150-300ms saved).
+    const auto sd_probe_res = read_pico_sd_start_probe();
     rtc_clock::restore();
     int factory_vcom = 0;
     for (int attempt = 0; attempt < 3; ++attempt) {
@@ -929,18 +909,27 @@ bool initialize(std::string& error) {
     bool unused_wake = false;
     if (!pmu_events(unused_short, unused_wake, error)) return false;
 
-    result = read_pico_sd_start_probe();
-    if (result == ESP_OK || result == ESP_ERR_NOT_FINISHED) {
+    const std::int64_t t_before_sd_wait = esp_timer_get_time();
+    if (sd_probe_res == ESP_OK || sd_probe_res == ESP_ERR_NOT_FINISHED) {
         std::string card_message;
         await_mount(card_message);
     } else {
         observe_card();
     }
+    const std::int64_t t_after_sd = esp_timer_get_time();
+    pending_deep_sleep_resume_book = consume_wake_resume_flag();
     ready = true;
     {
-        char line[128];
-        std::snprintf(line, sizeof(line), "reset=%d mv=%d soc=%d%% chg=%d",
-                      static_cast<int>(esp_reset_reason()), battery_state.millivolts,
+        char line[192];
+        std::snprintf(line, sizeof(line),
+                      "reset=%d resume=%d up=%ldms epd=%ldms pmu=%ldms sd_wait=%ldms mv=%d soc=%d%% chg=%d",
+                      static_cast<int>(esp_reset_reason()),
+                      pending_deep_sleep_resume_book ? 1 : 0,
+                      static_cast<long>(t_after_sd / 1000),
+                      static_cast<long>((t_after_epd - t_boot_start) / 1000),
+                      static_cast<long>((t_after_pmu - t_after_epd) / 1000),
+                      static_cast<long>((t_after_sd - t_before_sd_wait) / 1000),
+                      battery_state.millivolts,
                       battery_state.percent, battery_state.charging ? 1 : 0);
         append_sleep_diag_log("BOOT", line);
     }
@@ -1020,6 +1009,7 @@ bool power_off(std::string& error) {
     if (!snapshot->identity_ok || !(snapshot->caps & PMU_CAP_HOST_EN_CONTROL))
         return failure(error, "PMU power-off unavailable", ESP_ERR_NOT_SUPPORTED);
     {
+        write_wake_resume_flag(false);
         char line[96];
         std::snprintf(line, sizeof(line), "mv=%d soc=%d%% chg=%d",
                       battery_state.millivolts, battery_state.percent, battery_state.charging ? 1 : 0);
@@ -1077,7 +1067,7 @@ bool release_card_for_usb(std::string& error) {
 
 bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
              std::string& error, std::optional<RefreshRegion> region, bool changed_pixels_only,
-             bool hold_unchanged_footer, bool text_gray_quantize) {
+             bool hold_unchanged_footer, bool skip_unchanged_check) {
     error.clear();
     if (!on_owner(error)) return false;
     if (!display_ready || packed == nullptr || size != framebuffer_bytes ||
@@ -1093,12 +1083,10 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     const bool dark_frame = !clear && !region &&
         packed[0] == 0x00u && packed[width / 2 - 1] == 0x00u &&
         packed[size - width / 2] == 0x00u && packed[size - 1] == 0x00u;
-    const bool quantize_text = text_gray_quantize && !clear && !region && !dark_frame &&
-        !changed_pixels_only && page_waveform == PageWaveform::Gray16;
     set_performance(true);
     const auto started = esp_timer_get_time();
-    copy_portrait(packed, quantize_text);
-    const bool unchanged = !clear && !text_gray_quantize &&
+    copy_portrait(packed);
+    const bool unchanged = !clear && !skip_unchanged_check &&
         std::memcmp(display.front_fb, display.back_fb, framebuffer_bytes) == 0;
     const auto copied = esp_timer_get_time();
     timing = {copied - started, 0, 0};
@@ -1183,14 +1171,13 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else {
-        const EpdWaveform* fast_text = quantize_text ? fast_clean_text_gray16.prepare(E0470_WAVEFORM) : nullptr;
-        const EpdWaveform* balanced = fast_text ? fast_text : turn_gray16.prepare(E0470_WAVEFORM);
+        const EpdWaveform* balanced = turn_gray16.prepare(E0470_WAVEFORM);
         if (balanced) {
             epd_hl_waveform(&display, balanced);
             draw_result = update();
             epd_hl_waveform(&display, &E0470_WAVEFORM);
-            if (fast_text && draw_result == EPD_DRAW_SUCCESS) {
-                text_dc_debt_frames = std::min(text_dc_debt_frames + kFastCleanTextBgWhiteTicks, 40);
+            if (draw_result == EPD_DRAW_SUCCESS) {
+                text_dc_debt_frames = std::min(text_dc_debt_frames + 1, 40);
             }
         } else {
             draw_result = update();
@@ -1313,6 +1300,18 @@ void set_auto_power_off_minutes(int minutes) {
     auto_power_off_minutes = std::clamp(minutes, 0, 360);
 }
 
+void set_sleep_resume_book(bool reading) {
+    sleep_resume_book_cfg.store(reading, std::memory_order_relaxed);
+}
+
+bool take_deep_sleep_resume_book() {
+    return std::exchange(pending_deep_sleep_resume_book, false);
+}
+
+void log_wake_timing(const char* detail) {
+    append_sleep_diag_log("WAKE_TIMING", detail);
+}
+
 void set_power_button_turn_mode(bool enabled) {
     power_turn_mode = enabled;
 }
@@ -1433,10 +1432,13 @@ bool sleep(std::string& error, bool& entered_sleep) {
                             std::string off_err;
                             if (mounted) {
                                 restore_sleep_io_locked(off_err);
+                                write_wake_resume_flag(sleep_resume_book_cfg.load(std::memory_order_relaxed));
                                 {
                                     char line[128];
-                                    std::snprintf(line, sizeof(line), "after=%dmin mv=%d soc=%d%% chg=%d",
-                                                  auto_power_off_minutes, battery_state.millivolts,
+                                    std::snprintf(line, sizeof(line), "after=%dmin resume=%d mv=%d soc=%d%% chg=%d",
+                                                  auto_power_off_minutes,
+                                                  sleep_resume_book_cfg.load(std::memory_order_relaxed) ? 1 : 0,
+                                                  battery_state.millivolts,
                                                   battery_state.percent, battery_state.charging ? 1 : 0);
                                     append_sleep_diag_log("AUTO_POWER_OFF", line);
                                 }

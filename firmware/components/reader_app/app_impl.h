@@ -41,6 +41,13 @@
 #endif
 
 namespace pico_page {
+void persistent_book_identity_save(const std::string& root, const std::string& path,
+                                   off_t size, time_t modified, ino_t inode,
+                                   const DocumentMetadata& metadata);
+void persistent_book_identity_clear(const std::string& root);
+bool persistent_book_identity_load(const std::string& root, const std::string& path,
+                                   off_t size, time_t modified, ino_t inode,
+                                   DocumentMetadata& meta_out);
 namespace app_detail {
 using graphics::decode_utf8;
 inline constexpr int footer_top = 1172, toolbar_top = 1080;
@@ -321,6 +328,9 @@ struct ReaderApp::Impl final : DisplayBackend {
             if (oldest != identities.end()) identities.erase(oldest);
         }
         identities[path] = {size, modified, inode, loaded.metadata(), std::move(index), ++identity_touch};
+        if (card_available && !txt_name(path)) {
+            persistent_book_identity_save(root, path, size, modified, inode, loaded.metadata());
+        }
         std::size_t retained_indexes = 0;
         for (const auto& item : identities) if (item.second.book_index) ++retained_indexes;
         while (retained_indexes > kBookIndexCacheSlots) {
@@ -339,12 +349,19 @@ struct ReaderApp::Impl final : DisplayBackend {
         const auto full = root + "/" + path;
         const bool stat_ok = stat(full.c_str(), &before) == 0;
         const auto found = identities.find(path);
-        const bool reuse = controlled_storage && stat_ok && found != identities.end() &&
+        bool reuse = controlled_storage && stat_ok && found != identities.end() &&
             found->second.size == before.st_size && found->second.modified == before.st_mtime &&
             found->second.inode == before.st_ino;
-        auto cached_index = reuse && found->second.book_index ? found->second.book_index :
+        DocumentMetadata cached_meta;
+        if (reuse) {
+            cached_meta = found->second.identity;
+        } else if (controlled_storage && card_available && stat_ok && !txt_name(path) &&
+                   persistent_book_identity_load(root, path, before.st_size, before.st_mtime, before.st_ino, cached_meta)) {
+            reuse = true;
+        }
+        auto cached_index = reuse && found != identities.end() && found->second.book_index ? found->second.book_index :
             (path == book_path ? verified_reader_index() : EpubDocument::VerifiedIndex{});
-        const bool opened = reuse ? document.open_verified(full, found->second.identity, error, {}, std::move(cached_index)) :
+        const bool opened = reuse ? document.open_verified(full, cached_meta, error, {}, std::move(cached_index)) :
             document.open(full, error, {}, path == book_path ? document.book_index() : EpubDocument::VerifiedIndex{});
         if (!opened) { identities.erase(path); return false; }
         if (controlled_storage && stat_ok && stat(full.c_str(), &after) == 0 &&
@@ -2064,7 +2081,7 @@ struct ReaderApp::Impl final : DisplayBackend {
         if (std::find(fonts.begin(), fonts.end(), settings.font) == fonts.end())
             fonts.push_back(settings.font);
     }
-    bool initialize() {
+    bool initialize(bool resume_last_book = false) {
         bool profile_reset = false;
         if (card_available) {
             constexpr char kFwProfile[] = "pico-page-vn-1.5.4";
@@ -2116,6 +2133,20 @@ struct ReaderApp::Impl final : DisplayBackend {
         }
         scan_fonts();
         load_fonts();
+        const bool fast_resume = resume_last_book && !first_boot && card_available && !last_book.empty();
+        if (fast_resume) {
+            // Defer full SD library scan (~1-2.5s) until user actually returns to Library.
+            library_listing_dirty = true;
+            library_listing_refresh = LibraryListingRefresh::Scan;
+            if (open(last_book)) {
+                // Keep lock screen visible while EPUB opens instead of burning ~0.8s on a Loading full-clear.
+                if (chapter_feedback_after) {
+                    chapter_feedback_after = std::chrono::steady_clock::now() + std::chrono::milliseconds(2500);
+                }
+                update_boot();
+                return true;
+            }
+        }
         if (card_available) {
             adopt_library_listing(scan_library_directory(store, root, settings, folder, last_book), settings);
             for (const auto* directory : {"Fonts", "LockScreens", "Dictionaries"}) {

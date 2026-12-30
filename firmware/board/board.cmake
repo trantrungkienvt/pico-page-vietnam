@@ -42,7 +42,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-sd-max-files.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-panel-power-off.patch"
     "${CMAKE_CURRENT_LIST_DIR}/patches/sy7636a-power-off.patch"
-    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-touch-reset-selftest.patch")
+    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-touch-reset-selftest.patch"
+    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-skip-i2c-scan.patch")
 set(READ_PICO_ADAPTED "${CMAKE_CURRENT_BINARY_DIR}/pico_bsp")
 file(REMOVE_RECURSE "${READ_PICO_ADAPTED}/read_pico")
 file(MAKE_DIRECTORY "${READ_PICO_ADAPTED}")
@@ -64,6 +65,12 @@ execute_process(COMMAND git apply --unsafe-paths
     WORKING_DIRECTORY "${READ_PICO_ADAPTED}/read_pico" RESULT_VARIABLE touch_reset_patch_result)
 if(NOT touch_reset_patch_result EQUAL 0)
     message(FATAL_ERROR "Cannot apply touch reset self-test patch")
+endif()
+execute_process(COMMAND git apply --unsafe-paths
+    "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-skip-i2c-scan.patch"
+    WORKING_DIRECTORY "${READ_PICO_ADAPTED}/read_pico" RESULT_VARIABLE skip_i2c_scan_patch_result)
+if(NOT skip_i2c_scan_patch_result EQUAL 0)
+    message(FATAL_ERROR "Cannot apply skip I2C scan boot speedup patch")
 endif()
 execute_process(COMMAND git apply --unsafe-paths
     "${CMAKE_CURRENT_LIST_DIR}/patches/read-pico-panel-power-off.patch"

@@ -145,52 +145,41 @@ int main() {
     assert(!build_changed_pixels_waveform(source.data() + 1, 64, 1, source.data(), 64));
     assert(std::all_of(source.begin(), source.end(), [](auto v) { return v == 0; }));
 
-    // Verify 27-phase factory-aligned text waveform (24 active + 3 hold).
+    // Verify 39-phase Low-Ghost turn waveform (37p vendor GL16 + 2W extra 0..14->15, single 1W 15->15).
     {
         constexpr std::size_t src_phases = 37;
         std::vector<std::uint8_t> gl16(src_phases * 64, 0);
-        // 8->15: 4B + 17W + B + 2W (length 24, right-aligned in 34 active phases: 10..33)
+        // 0->15: 18W (16..33), 8->15: 4B+17W+B+2W (10..33), 15->15: 1W at 33, 0->0: 11W+13B (10..33)
+        for (std::size_t i = 0; i < 18; ++i) put(gl16.data(), 16 + i, 15, 0, 2);
         const std::uint8_t erase8[24] = {1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2};
         for (std::size_t i = 0; i < 24; ++i) put(gl16.data(), 10 + i, 15, 8, erase8[i]);
-        // 0->15: 18W (16..33)
-        for (std::size_t i = 0; i < 18; ++i) put(gl16.data(), 16 + i, 15, 0, 2);
-        // 0->0: 11W + 13B (10..33) -> must become all-hold
+        put(gl16.data(), 33, 15, 15, 2);
         for (std::size_t i = 0; i < 11; ++i) put(gl16.data(), 10 + i, 0, 0, 2);
         for (std::size_t i = 0; i < 13; ++i) put(gl16.data(), 21 + i, 0, 0, 1);
-        // 0->8: 11W + 13B + 0 + 4W (length 29, 5..33) -> keeps 6W + 13B + 0 + 4W = 24
-        for (std::size_t i = 0; i < 11; ++i) put(gl16.data(), 5 + i, 8, 0, 2);
-        for (std::size_t i = 0; i < 13; ++i) put(gl16.data(), 16 + i, 8, 0, 1);
-        for (std::size_t i = 0; i < 4; ++i) put(gl16.data(), 30 + i, 8, 0, 2);
-        // 15->8: 13B + 0 + 4W (length 18, 16..33) -> right-aligned + anti-AA swap preserves B=13, W=4
-        for (std::size_t i = 0; i < 13; ++i) put(gl16.data(), 16 + i, 8, 15, 1);
-        for (std::size_t i = 0; i < 4; ++i) put(gl16.data(), 30 + i, 8, 15, 2);
+        // 15->12: 13B + 7W (14..33) -> must stay 100% untouched for full 16-level AA
+        for (std::size_t i = 0; i < 13; ++i) put(gl16.data(), 14 + i, 12, 15, 1);
+        for (std::size_t i = 0; i < 7; ++i) put(gl16.data(), 27 + i, 12, 15, 2);
 
-        std::vector<std::uint8_t> dst(kFastCleanTextPhases * 64, 0xA5);
-        assert(build_fast_clean_text_waveform(gl16.data(), gl16.size(), src_phases, dst.data(), dst.size()));
-        // 8->15 preserved verbatim at 0..23
-        for (std::size_t i = 0; i < 24; ++i) assert(get(dst.data(), i, 15, 8) == erase8[i]);
-        // 0->15 right-aligned 6..23
-        for (std::size_t i = 0; i < 6; ++i) assert(get(dst.data(), i, 15, 0) == 0);
-        for (std::size_t i = 6; i < 24; ++i) assert(get(dst.data(), i, 15, 0) == 2);
-        // 0->0 held completely
-        for (std::size_t i = 0; i < kFastCleanTextPhases; ++i) assert(get(dst.data(), i, 0, 0) == 0);
-        // 0->8 keeps 6W leading white erase at 0..5 before 13B
-        for (std::size_t i = 0; i < 6; ++i) assert(get(dst.data(), i, 8, 0) == 2);
-        assert(get(dst.data(), 6, 8, 0) == 1);
-        // 15->8 right-aligned (0..5 zero), anti-AA swapped, preserves exact 13B / 4W
-        for (std::size_t i = 0; i < 6; ++i) assert(get(dst.data(), i, 8, 15) == 0);
-        int b15 = 0, w15 = 0;
-        for (std::size_t i = 6; i < 24; ++i) {
-            const auto a = get(dst.data(), i, 8, 15);
-            if (a == 1) ++b15;
-            else if (a == 2) ++w15;
-        }
-        assert(b15 == 13 && w15 == 4);
-        // 15->15 has factory 1W at phase 23 only
-        for (std::size_t i = 0; i < 23; ++i) assert(get(dst.data(), i, 15, 15) == 0);
-        assert(get(dst.data(), 23, 15, 15) == 2);
-        // Trailing 3 hold phases all zero
-        for (std::size_t f = 24; f < kFastCleanTextPhases; ++f)
+        std::vector<std::uint8_t> dst(39 * 64, 0xA5);
+        std::size_t out_phases = 0;
+        assert(build_turn_waveform(gl16.data(), gl16.size(), src_phases, 2, dst.data(), dst.size(), out_phases));
+        assert(out_phases == 39);
+        // 0->15 gets 18W + 2W = 20W at 16..35
+        for (std::size_t i = 16; i < 36; ++i) assert(get(dst.data(), i, 15, 0) == 2);
+        // 8->15 preserves 4B+17W+B+2W + 2W = ends B+4W at 31..35
+        for (std::size_t i = 0; i < 24; ++i) assert(get(dst.data(), 10 + i, 15, 8) == erase8[i]);
+        assert(get(dst.data(), 34, 15, 8) == 2 && get(dst.data(), 35, 15, 8) == 2);
+        // 15->15 has ONLY a single 1W tick at phase 35 (moved from 33, zero extra DC buildup)
+        for (std::size_t i = 0; i < 35; ++i) assert(get(dst.data(), i, 15, 15) == 0);
+        assert(get(dst.data(), 35, 15, 15) == 2);
+        // 0->0 strips white-erase (2) pulses but retains black push
+        for (std::size_t i = 10; i < 21; ++i) assert(get(dst.data(), i, 0, 0) == 0);
+        for (std::size_t i = 21; i < 34; ++i) assert(get(dst.data(), i, 0, 0) == 1);
+        // 15->12 untouched for full 16-level smooth AA
+        for (std::size_t i = 14; i < 27; ++i) assert(get(dst.data(), i, 12, 15) == 1);
+        for (std::size_t i = 27; i < 34; ++i) assert(get(dst.data(), i, 12, 15) == 2);
+        // Trailing 3 hold phases (36..38) all zero
+        for (std::size_t f = 36; f < 39; ++f)
             for (std::size_t b = 0; b < 64; ++b) assert(dst[f * 64 + b] == 0);
     }
 }
