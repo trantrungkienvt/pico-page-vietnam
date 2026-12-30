@@ -12,5 +12,5 @@
     "progress": 2,
     "config": 1
   },
-  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
+  "notes": "- Balanced đọc chữ 27 pha Chuẩn Hãng (~299 ms): giữ nguyên 100% cột xóa trắng đảo cực E0470 (1..4B + 18W + WBWW), khôi phục 6..11W xóa chữ chồng chữ (hết dính mực), xen xung B/W chống nháy AA & nền trắng 1W chuẩn hãng\n- Gộp xả cân bằng DC vào đúng 1 nhịp Full Refresh gọn (16–22 đen -> 13 trắng -> 3 hold)\n- Fast 34 pha (Gray8 + 4 pha trắng đuôi) & 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa & đệm lùi trang tức thì (prev_bitmap)\n- Tối ưu lật trang: giữ rail cao áp 30s, bỏ memcmp thừa & lật trang tức thì trên phím K1/K3"
 }
