@@ -139,7 +139,7 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
 bool build_text16_v3_waveform(const std::uint8_t* du_source, std::size_t du_bytes,
                               std::size_t du_phases,
                               std::uint8_t* destination, std::size_t destination_bytes) {
-    constexpr std::size_t kActive = 18;
+    constexpr std::size_t kActive = 20;
     constexpr std::size_t kHold = 3;
     static_assert(kActive + kHold == kText16V3Phases);
 
@@ -165,56 +165,60 @@ bool build_text16_v3_waveform(const std::uint8_t* du_source, std::size_t du_byte
         slot = static_cast<std::uint8_t>((slot & ~(3u << shift)) | ((action & 3u) << shift));
     };
 
-    static constexpr int kDarkFromWhite[16]  = {18, 13, 11, 9, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0};
-    static constexpr int kLightFromBlack[16] = { 0,  1,  2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 10, 18};
+    // Calibrated to Read Pico E0470A01 factory black ceiling (13B = E0470_TRIM_SAT_CUT 5,
+    // prevents ink-sticking) paired with 20W..9W right-aligned erasure (1.54x..9x clean margin).
+    static constexpr int kDarkFromWhite[16]  = {13, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0};
+    static constexpr int kLightFromBlack[16] = { 0,  1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10, 12, 20};
 
-    // 1. Old text/AA erasure (0..14 -> 15): exact factory E0470 DU white push (18W..7W),
-    //    right-aligned to phase 17 right before 3 factory holds (zero kickback, zero black pre-flash).
+    // 1. Old text/AA erasure (0..14 -> 15): factory E0470 DU + 2W (20W..9W),
+    //    right-aligned to phase 19 right before 3 factory holds (zero kickback, zero black pre-flash).
     for (unsigned from = 0; from < 15; ++from) {
         std::size_t w = 0;
         for (std::size_t f = 0; f < du_phases; ++f) {
             if (get_lut(du_source, f, 15, from) == 2u) ++w;
         }
+        w += 2;
         if (w > kActive) w = kActive;
         for (std::size_t f = kActive - w; f < kActive; ++f) set_dst(f, 15, from, 2u);
     }
 
-    // 2. Direct monotonic 16-level text/AA draw & ink overlaps (right-aligned to phase 17):
-    //    15->0 runs 0..17 (18B, instant 0ms start, exact 0 net DC with 0->15 = 18W);
-    //    15->1..14 runs direct 13B..1B without bold->thin overshoot or crosstalk.
+    // 2. Direct monotonic 16-level text/AA draw & ink overlaps:
+    //    - Darkening (15->0..14, from->0, to<from): LEFT-aligned from phase 0 so black core
+    //      and soft AA edges emerge together in one smooth motion (0% AA flash, <=13B total).
+    //    - Lightening (to>from): RIGHT-aligned to phase 19 right before 3 holds.
+    //    - Equal non-white (including 0->0): HOLD completely (never over-pack past 13B).
     for (unsigned from = 0; from < 16; ++from) {
         for (unsigned to = 0; to < 15; ++to) {
             if (to == from) continue;
             if (from == 15) {
                 const auto b = static_cast<std::size_t>(kDarkFromWhite[to]);
-                for (std::size_t f = kActive - b; f < kActive; ++f) set_dst(f, to, 15, 1u);
+                for (std::size_t f = 0; f < b; ++f) set_dst(f, to, 15, 1u);
             } else if (to == 0) {
-                int b = static_cast<int>(kActive) - kDarkFromWhite[from];
-                if (b < 5) b = 5;
-                if (b > static_cast<int>(kActive)) b = static_cast<int>(kActive);
-                for (std::size_t f = kActive - static_cast<std::size_t>(b); f < kActive; ++f) set_dst(f, 0, from, 1u);
+                int b = 13 - kDarkFromWhite[from];
+                if (b < 3) b = 3;
+                if (b > 13) b = 13;
+                for (std::size_t f = 0; f < static_cast<std::size_t>(b); ++f) set_dst(f, 0, from, 1u);
             } else if (to < from) {
                 int b = kDarkFromWhite[to] - kDarkFromWhite[from];
                 if (b < 1) b = 1;
-                if (b > 14) b = 14;
-                for (std::size_t f = kActive - static_cast<std::size_t>(b); f < kActive; ++f) set_dst(f, to, from, 1u);
+                if (b > 12) b = 12;
+                for (std::size_t f = 0; f < static_cast<std::size_t>(b); ++f) set_dst(f, to, from, 1u);
             } else {
                 int w = kLightFromBlack[to] - kLightFromBlack[from];
                 if (w < 1) w = 1;
-                if (w > 12) w = 12;
+                if (w > 14) w = 14;
                 for (std::size_t f = kActive - static_cast<std::size_t>(w); f < kActive; ++f) set_dst(f, to, from, 2u);
             }
         }
     }
 
-    // 3. Gentle black-on-black reinforce (3B) + single 1W full-page white paper tick at phase 17.
-    for (std::size_t f = kActive - 3; f < kActive; ++f) set_dst(f, 0, 0, 1u);
+    // 3. Single 1W full-page white paper tick (15->15) at phase 19 (paired with 1-flash DC clear).
     set_dst(kActive - 1, 15, 15, 2u);
     return true;
 }
 
 bool build_text4_v3_waveform(std::uint8_t* destination, std::size_t destination_bytes) {
-    constexpr std::size_t kActive = 16;
+    constexpr std::size_t kActive = 18;
     constexpr std::size_t kHold = 3;
     static_assert(kActive + kHold == kText4V3Phases);
 
@@ -228,9 +232,9 @@ bool build_text4_v3_waveform(std::uint8_t* destination, std::size_t destination_
     };
 
     static constexpr unsigned kTargets[4] = {0, 5, 10, 15};
-    static constexpr int kText4Dark[16]   = {16, 12, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 0};
-    static constexpr int kText4EraseW[16] = {16, 15, 15, 15, 14, 14, 14, 13, 13, 12, 12, 11, 10, 9, 7, 0};
-    static constexpr int kLightFromBlack[16] = {0, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 10, 18};
+    static constexpr int kText4Dark[16]   = {13, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0};
+    static constexpr int kText4EraseW[16] = {18, 17, 17, 16, 16, 16, 15, 15, 14, 14, 14, 13, 12, 11, 9, 0};
+    static constexpr int kLightFromBlack[16] = {0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10, 12, 18};
 
     for (unsigned from = 0; from < 16; ++from) {
         for (unsigned ti = 0; ti < 4; ++ti) {
@@ -241,26 +245,25 @@ bool build_text4_v3_waveform(std::uint8_t* destination, std::size_t destination_
                 for (std::size_t f = kActive - w; f < kActive; ++f) set_dst(f, 15, from, 2u);
             } else if (from == 15) {
                 const auto b = static_cast<std::size_t>(kText4Dark[to]);
-                for (std::size_t f = kActive - b; f < kActive; ++f) set_dst(f, to, 15, 1u);
+                for (std::size_t f = 0; f < b; ++f) set_dst(f, to, 15, 1u);
             } else if (to == 0) {
-                int b = static_cast<int>(kActive) - kText4Dark[from];
-                if (b < 4) b = 4;
-                if (b > static_cast<int>(kActive)) b = static_cast<int>(kActive);
-                for (std::size_t f = kActive - static_cast<std::size_t>(b); f < kActive; ++f) set_dst(f, 0, from, 1u);
+                int b = 13 - kText4Dark[from];
+                if (b < 3) b = 3;
+                if (b > 13) b = 13;
+                for (std::size_t f = 0; f < static_cast<std::size_t>(b); ++f) set_dst(f, 0, from, 1u);
             } else if (to < from) {
                 int b = kText4Dark[to] - kText4Dark[from];
                 if (b < 1) b = 1;
                 if (b > 12) b = 12;
-                for (std::size_t f = kActive - static_cast<std::size_t>(b); f < kActive; ++f) set_dst(f, to, from, 1u);
+                for (std::size_t f = 0; f < static_cast<std::size_t>(b); ++f) set_dst(f, to, from, 1u);
             } else {
                 int w = kLightFromBlack[to] - kLightFromBlack[from];
                 if (w < 1) w = 1;
-                if (w > 10) w = 10;
+                if (w > 12) w = 12;
                 for (std::size_t f = kActive - static_cast<std::size_t>(w); f < kActive; ++f) set_dst(f, to, from, 2u);
             }
         }
     }
-    for (std::size_t f = kActive - 3; f < kActive; ++f) set_dst(f, 0, 0, 1u);
     set_dst(kActive - 1, 15, 15, 2u);
     return true;
 }

@@ -282,7 +282,7 @@ struct Text16V3Table {
         return &table;
     }
 };
-// Balanced body reading: 21-phase Text16 v3 (~233 ms, 18W..7W factory DU + 18B..1B direct smooth 16-gray AA, DC=0).
+// Balanced body reading: 23-phase Text16 v4 (~255 ms, 13B E0470 black ceiling left-aligned + 20W..9W right-aligned erasure).
 DRAM_ATTR Text16V3Table text16_v3_table;
 
 struct Text4V3Table {
@@ -308,7 +308,7 @@ struct Text4V3Table {
         return &table;
     }
 };
-// Fast body reading: 19-phase Text4 v3 (~211 ms, 4-gray {0, 5, 10, 15} direct smooth AA, DC=0).
+// Fast body reading: 21-phase Text4 v4 (~233 ms, 13B/5B/2B left-aligned + 18W..9W right-aligned erasure).
 DRAM_ATTR Text4V3Table text4_v3_table;
 
 int text_dc_debt_frames = 0;

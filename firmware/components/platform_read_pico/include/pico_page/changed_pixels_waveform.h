@@ -46,28 +46,28 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
                          std::size_t& out_phases);
 
 /**
- * 21-phase (18 active + 3 factory E0470 hold, ~233 ms) Text16 v3 waveform for
+ * 23-phase (20 active + 3 factory E0470 hold, ~255 ms) Text16 v4 waveform for
  * Balanced text reading on Read Pico E0470A01:
- * - Old text/AA erasure (0..14 -> 15): 100% exact factory E0470 DU pulses
- *   (18W..7W), right-aligned to end at phase 17 (0% black pre-flash halo).
- * - New text/AA draw (15 -> 0..14): direct monotonic 16-level gray curve
- *   (18B jet-black core, 13B..1B smooth AA) right-aligned to phase 17
- *   (zero bold->thin overshoot, zero jaggedness, exact 0 net DC on 0<->15
- *   and transitive 15->g->0->15 cycles).
- * - Gentle 3B black-on-black reinforce (0->0) + single 1W full-page white
- *   maintenance tick (15->15) at phase 17.
+ * - New text/AA draw (15 -> 0..14): direct monotonic 16-level gray curve capped
+ *   at factory E0470 black depth (13B core, 10B..1B AA), LEFT-aligned from
+ *   phase 0 so core and AA darken together (0% AA flash, 0% ink sticking).
+ * - Old text/AA erasure (0..14 -> 15): factory E0470 DU + 2W (20W..9W),
+ *   RIGHT-aligned to phase 19 right before 3 factory holds (1.54x..9x erase
+ *   margin, zero kickback, zero black pre-flash halo / gray box around text).
+ * - Equal black (0->0) holds completely (never over-packs past 13B); single 1W
+ *   full-page white paper tick (15->15) at phase 19.
  */
-inline constexpr std::size_t kText16V3Phases = 21;
+inline constexpr std::size_t kText16V3Phases = 23;
 bool build_text16_v3_waveform(const std::uint8_t* du_source, std::size_t du_bytes,
                               std::size_t du_phases,
                               std::uint8_t* destination, std::size_t destination_bytes);
 
 /**
- * 19-phase (16 active + 3 factory E0470 hold, ~211 ms) Text4 v3 waveform for
- * Fast text reading ({0, 5, 10, 15}): strong factory-class erasure (16W..7W)
- * + direct monotonic draw (16B/5B/2B, exact 0 net DC on 0<->15) + 1W 15->15 tick.
+ * 21-phase (18 active + 3 factory E0470 hold, ~233 ms) Text4 v4 waveform for
+ * Fast text reading ({0, 5, 10, 15}): 13B/5B/2B left-aligned draw (0% AA flash)
+ * + 18W..9W right-aligned erasure + 0->0 hold + 1W 15->15 tick at phase 17.
  */
-inline constexpr std::size_t kText4V3Phases = 19;
+inline constexpr std::size_t kText4V3Phases = 21;
 bool build_text4_v3_waveform(std::uint8_t* destination, std::size_t destination_bytes);
 
 }
