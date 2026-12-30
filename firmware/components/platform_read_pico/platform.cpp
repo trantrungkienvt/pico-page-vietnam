@@ -268,15 +268,10 @@ struct FastCleanTextTable {
     const EpdWaveform* prepare(const EpdWaveform& source) {
         if (!ready) {
             const auto* gl16 = e0470_waveform_phases(&source, MODE_GL16);
-            const auto* du = e0470_waveform_phases(&source, MODE_DU);
             if (source.num_temp_ranges != 1 || !gl16 || !gl16->luts || gl16->phases <= 0 ||
-                !du || !du->luts || du->phases <= 0 ||
                 !build_fast_clean_text_waveform(gl16->luts,
                                                 static_cast<std::size_t>(gl16->phases) * waveform_phase_bytes,
                                                 static_cast<std::size_t>(gl16->phases),
-                                                du->luts,
-                                                static_cast<std::size_t>(du->phases) * waveform_phase_bytes,
-                                                static_cast<std::size_t>(du->phases),
                                                 lut, sizeof(lut))) return nullptr;
             phases = *gl16;
             phases.phases = static_cast<int>(kFastCleanTextPhases);
@@ -287,7 +282,7 @@ struct FastCleanTextTable {
         return &table;
     }
 };
-// Text-reading Balanced: 27-phase instant phase-0 + anti-kickback 24W + 2W bg brush (~299 ms).
+// Text-reading Balanced: 27-phase factory-aligned GL16 + anti-AA swap + 1W bg tick (~299 ms).
 DRAM_ATTR FastCleanTextTable fast_clean_text_gray16;
 int text_dc_debt_frames = 0;
 

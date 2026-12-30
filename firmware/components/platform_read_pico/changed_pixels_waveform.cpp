@@ -119,27 +119,21 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
 
 bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t gl16_bytes,
                                     std::size_t gl16_phases,
-                                    const std::uint8_t* du_source, std::size_t du_bytes,
-                                    std::size_t du_phases,
                                     std::uint8_t* destination, std::size_t destination_bytes) {
     constexpr std::size_t kActiveMax = 24;
     constexpr std::size_t kHold = 3;
     static_assert(kActiveMax + kHold == kFastCleanTextPhases);
     constexpr std::size_t kMaxSrc = 64;
 
-    if (!gl16_source || !du_source || !destination ||
-        !gl16_phases || gl16_phases > kMaxSrc || !du_phases || du_phases > kMaxSrc ||
+    if (!gl16_source || !destination ||
+        !gl16_phases || gl16_phases > kMaxSrc ||
         gl16_phases > gl16_bytes / waveform_phase_bytes ||
-        du_phases > du_bytes / waveform_phase_bytes ||
         kFastCleanTextPhases > destination_bytes / waveform_phase_bytes) return false;
+    const auto src_bytes = gl16_phases * waveform_phase_bytes;
     const auto dst_bytes = kFastCleanTextPhases * waveform_phase_bytes;
+    const auto src = reinterpret_cast<std::uintptr_t>(gl16_source);
     const auto dst = reinterpret_cast<std::uintptr_t>(destination);
-    const auto overlaps = [&](const std::uint8_t* p, std::size_t len) {
-        const auto a = reinterpret_cast<std::uintptr_t>(p);
-        return (a <= dst ? dst - a : a - dst) < (len > dst_bytes ? len : dst_bytes);
-    };
-    if (overlaps(gl16_source, gl16_phases * waveform_phase_bytes) ||
-        overlaps(du_source, du_phases * waveform_phase_bytes)) return false;
+    if ((src <= dst ? dst - src : src - dst) < (src_bytes > dst_bytes ? src_bytes : dst_bytes)) return false;
 
     std::memset(destination, 0, dst_bytes);
     const auto get_lut = [](const std::uint8_t* table, std::size_t phase, unsigned to, unsigned from) -> unsigned {
@@ -154,10 +148,17 @@ bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t
         slot = static_cast<std::uint8_t>((slot & ~(3u << shift)) | ((action & 3u) << shift));
     };
 
-    // 1. Non-white targets (to < 15): left-aligned at phase 0 from vendor 37p GL16 (13B, no ink sticking).
-    for (unsigned to = 0; to < 15; ++to) {
+    // 1. Right-align every active transition from vendor 37p E0470 GL16 to end at phase 23
+    //    (followed by 3 trailing hold phases = 27p, ~299 ms):
+    //    - On 10-gray text {0..8, 15}, the ENTIRE vendor to==15 erasure column (0..8 -> 15,
+    //      including B..BBBB reverse-shake + 17..18W + WBWW anti-kickback) fits 100% intact.
+    //    - Overlapping text strokes (0..8 -> 0..8, from != to) retain 6..11W leading white
+    //      erase before redrawing (preventing double-saturated ink sticking on bold fonts).
+    //    - Equal non-white pixels (from == to < 15) hold to eliminate stroke flicker.
+    for (unsigned to = 0; to < 16; ++to) {
         for (unsigned from = 0; from < 16; ++from) {
-            if (from == to) continue;  // Hold equal non-white pixels (no flicker).
+            if (to == from && to != 15) continue;
+            if (to == 15 && from == 15) continue;
             std::uint8_t seq[kMaxSrc]{};
             for (std::size_t f = 0; f < gl16_phases; ++f)
                 seq[f] = static_cast<std::uint8_t>(get_lut(gl16_source, f, to, from));
@@ -165,20 +166,21 @@ bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t
             while (a < gl16_phases && seq[a] == 0) ++a;
             std::size_t z = gl16_phases;
             while (z > a && seq[z - 1] == 0) --z;
-            while (a < z && seq[a] == 2u) ++a;  // Drop leading white-erase so new text draws at phase 0.
             if (a >= z) continue;
             std::size_t len = z - a;
             if (len > kActiveMax) {
+                // Trim only excess leading erase pulses so saturation, gray tail, and WBWW stay intact.
                 a += (len - kActiveMax);
                 len = kActiveMax;
             }
-            for (std::size_t f = 0; f < len; ++f) set_dst(f, to, from, seq[a + f]);
+            const std::size_t start = kActiveMax - len;
+            for (std::size_t f = 0; f < len; ++f) set_dst(start + f, to, from, seq[a + f]);
         }
     }
 
-    // 1b. Anti-AA-flicker pulse swap for white->gray text edges (15 -> 1..14):
-    // interleave 1-2 tail white pulses earlier into prefix black pulses (exact pulse count preserved)
-    // so anti-aliased strokes settle smoothly without briefly blooming pitch-black.
+    // 2. Anti-AA-flicker pulse swap for white->gray text edges (15 -> 1..14):
+    //    interleave 1-2 tail white pulses earlier into prefix black pulses (exact pulse count preserved)
+    //    so anti-aliased strokes settle smoothly without briefly blooming pitch-black.
     for (unsigned to = 1; to < 15; ++to) {
         std::size_t first_white = kActiveMax;
         int last_black = -1;
@@ -214,20 +216,7 @@ bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t
         }
     }
 
-    // 2. White targets (to == 15): strong erasure right-aligned to end at phase 23 (anti-kickback).
-    for (unsigned from = 0; from < 15; ++from) {
-        std::size_t du_w = 0;
-        for (std::size_t f = 0; f < du_phases; ++f) {
-            if (get_lut(du_source, f, 15, from) == 2u) ++du_w;
-        }
-        std::size_t w_count = from == 0 ? kActiveMax : (du_w + 6);
-        if (w_count < 13) w_count = 13;
-        if (w_count > kActiveMax) w_count = kActiveMax;
-        const std::size_t start = kActiveMax - w_count;
-        for (std::size_t f = start; f < kActiveMax; ++f) set_dst(f, 15, from, 2u);
-    }
-
-    // 3. White background brush (15 -> 15): 2W at phases 22..23 sweeps residual ghosting clean.
+    // 3. White background maintenance (15 -> 15): factory 1W tick at phase 23.
     for (int i = 0; i < kFastCleanTextBgWhiteTicks; ++i) {
         set_dst(kActiveMax - 1 - static_cast<std::size_t>(i), 15, 15, 2u);
     }

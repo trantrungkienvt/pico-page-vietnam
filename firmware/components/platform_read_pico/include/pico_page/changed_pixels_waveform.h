@@ -45,21 +45,19 @@ bool build_turn_waveform(const std::uint8_t* source, std::size_t source_bytes,
                          std::size_t& out_phases);
 
 /**
- * Builds a 27-phase (24 active + 3 trailing hold, ~299 ms) fast anti-ghosting
- * text-reading GL16 LUT from vendor E0470_WAVEFORM (GL16 37p + DU 20p):
- * - Non-white targets (to < 15): left-aligned at phase 0 (~11 ms) using vendor
- *   13B saturation (sat_cut=5, prevents ink-sticking) and full gray tail.
- * - White erasure (0..14 -> 15): 13..24W right-aligned to end at phase 23
- *   (0->15 runs 0..23 = 24W) so white settles LAST with zero kickback.
- * - White background (15 -> 15): 2W brush at phases 22..23 clears any residual
- *   ghosting across turns; paired with automatic dark DC discharge on full clear.
+ * Builds a 27-phase (24 active + 3 trailing hold, ~299 ms) factory-aligned
+ * text-reading GL16 LUT from vendor E0470_WAVEFORM (GL16 37p):
+ * - White erasure (0..8 -> 15): 100% unmodified vendor E0470 GL16 reverse-shake
+ *   (1..4B + 17..18W + WBWW), right-aligned to end at phase 23 (zero kickback).
+ * - Non-white targets (15 -> 0..8 and overlap 0..8 -> 0..8): right-aligned to
+ *   phase 23, keeping 6..11W leading white erase on overlaps (no ink-sticking),
+ *   holding equal non-white pixels (no flicker), plus B/W anti-AA-flicker swap.
+ * - White background (15 -> 15): factory 1W maintenance tick at phase 23.
  */
 inline constexpr std::size_t kFastCleanTextPhases = 27;
-inline constexpr int kFastCleanTextBgWhiteTicks = 2;
+inline constexpr int kFastCleanTextBgWhiteTicks = 1;
 bool build_fast_clean_text_waveform(const std::uint8_t* gl16_source, std::size_t gl16_bytes,
                                     std::size_t gl16_phases,
-                                    const std::uint8_t* du_source, std::size_t du_bytes,
-                                    std::size_t du_phases,
                                     std::uint8_t* destination, std::size_t destination_bytes);
 
 }
