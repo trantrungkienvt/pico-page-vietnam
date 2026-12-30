@@ -249,12 +249,68 @@ struct TurnWaveformTable {
         return &table;
     }
 };
-// Balanced: vendor 37-phase E0470 GL16 (11/5/3, full 16-level gray) + 0->0 no-erase + 2W extra erasure on 0..14->15 (39p Low-Ghost, 1W white bg tick).
-DRAM_ATTR TurnWaveformTable<E0470_GL16_FRAMES, 2, MODE_GL16> turn_gray16;
-// Fast: vendor 30-phase Gray8 GL16 + 0->0 no-erase + 4 white-push phases (34 phases).
+// UI / Library / Covers: vendor 37-phase E0470 GL16 (11/5/3, full 16-level gray) + 0->0 no-erase.
+DRAM_ATTR TurnWaveformTable<E0470_GL16_FRAMES, 0, MODE_GL16> turn_gray16;
+// Fast UI fallback: vendor 30-phase Gray8 GL16 + 0->0 no-erase + 4 white-push phases (34 phases).
 DRAM_ATTR TurnWaveformTable<E0470_GRAY8_GL16_FRAMES, 4, MODE_GL16> turn_gray8;
 // 1-bit (Anti-aliasing Off): vendor 20-phase DU + 0->0 no-erase + 4 white-push phases (24 phases).
 DRAM_ATTR TurnWaveformTable<E0470_FULL_DU_FRAMES, 4, MODE_DU> turn_du;
+
+struct Text16V3Table {
+    std::uint8_t lut[kText16V3Phases * waveform_phase_bytes]{};
+    EpdWaveformPhases phases{};
+    const EpdWaveformPhases* ranges[1]{&phases};
+    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode* modes[1]{&mode};
+    EpdWaveform table{1, 1, modes, nullptr};
+    bool ready = false;
+
+    const EpdWaveform* prepare(const EpdWaveform& source) {
+        if (!ready) {
+            const auto* du = e0470_waveform_phases(&source, MODE_DU);
+            if (source.num_temp_ranges != 1 || !du || !du->luts || du->phases <= 0 ||
+                !build_text16_v3_waveform(du->luts,
+                                          static_cast<std::size_t>(du->phases) * waveform_phase_bytes,
+                                          static_cast<std::size_t>(du->phases),
+                                          lut, sizeof(lut))) return nullptr;
+            phases = *du;
+            phases.phases = static_cast<int>(kText16V3Phases);
+            phases.luts = lut;
+            table.temp_intervals = source.temp_intervals;
+            ready = true;
+        }
+        return &table;
+    }
+};
+// Balanced body reading: 21-phase Text16 v3 (~233 ms, 18W..7W factory DU + 18B..1B direct smooth 16-gray AA, DC=0).
+DRAM_ATTR Text16V3Table text16_v3_table;
+
+struct Text4V3Table {
+    std::uint8_t lut[kText4V3Phases * waveform_phase_bytes]{};
+    EpdWaveformPhases phases{};
+    const EpdWaveformPhases* ranges[1]{&phases};
+    const EpdWaveformMode mode{MODE_GL16, 1, ranges};
+    const EpdWaveformMode* modes[1]{&mode};
+    EpdWaveform table{1, 1, modes, nullptr};
+    bool ready = false;
+
+    const EpdWaveform* prepare(const EpdWaveform& source) {
+        if (!ready) {
+            const auto* gl16 = e0470_waveform_phases(&source, MODE_GL16);
+            if (source.num_temp_ranges != 1 || !gl16 ||
+                !build_text4_v3_waveform(lut, sizeof(lut))) return nullptr;
+            phases = *gl16;
+            phases.phases = static_cast<int>(kText4V3Phases);
+            phases.luts = lut;
+            table.temp_intervals = source.temp_intervals;
+            ready = true;
+        }
+        return &table;
+    }
+};
+// Fast body reading: 19-phase Text4 v3 (~211 ms, 4-gray {0, 5, 10, 15} direct smooth AA, DC=0).
+DRAM_ATTR Text4V3Table text4_v3_table;
+
 int text_dc_debt_frames = 0;
 std::atomic<bool> sleep_resume_book_cfg{false};
 bool pending_deep_sleep_resume_book = false;
@@ -324,8 +380,21 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
     return false;
 }
 
+constexpr std::array<std::uint8_t, 256> make_text4_lut() {
+    std::array<std::uint8_t, 256> lut{};
+    constexpr auto q4 = [](unsigned n) constexpr -> unsigned {
+        return n <= 2u ? 0u : (n <= 7u ? 5u : (n <= 12u ? 10u : 15u));
+    };
+    for (unsigned b = 0; b < 256u; ++b) {
+        lut[b] = static_cast<std::uint8_t>((q4(b >> 4) << 4) | q4(b & 0xFu));
+    }
+    return lut;
+}
+constexpr auto kText4Byte = make_text4_lut();
+
 // Xtensa GCC 15 spills registers in the pixel loop when this function is inlined into present().
-[[gnu::noinline]] void copy_portrait(const std::uint8_t* packed) {
+template<bool QuantizeText4>
+[[gnu::noinline]] void copy_portrait_impl(const std::uint8_t* packed) {
     constexpr int source_stride = width / 2;
     constexpr int native_stride = height / 2;
     constexpr int band = 64;
@@ -342,8 +411,12 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
             const auto* row2 = row1 + source_stride;
             const auto* row3 = row2 + source_stride;
             for (int column = first / 2; column < last / 2; ++column) {
-                const auto even = row0[column] | (std::uint32_t{row2[column]} << 8);
-                const auto odd = row1[column] | (std::uint32_t{row3[column]} << 8);
+                const std::uint32_t b0 = QuantizeText4 ? kText4Byte[row0[column]] : row0[column];
+                const std::uint32_t b1 = QuantizeText4 ? kText4Byte[row1[column]] : row1[column];
+                const std::uint32_t b2 = QuantizeText4 ? kText4Byte[row2[column]] : row2[column];
+                const std::uint32_t b3 = QuantizeText4 ? kText4Byte[row3[column]] : row3[column];
+                const auto even = b0 | (b2 << 8);
+                const auto odd = b1 | (b3 << 8);
                 const auto exchange = (even ^ (odd << 4)) & high_nibbles;
                 const std::uint16_t left = even ^ exchange;
                 const std::uint16_t right = odd ^ (exchange >> 4);
@@ -354,6 +427,11 @@ bool suspend_sleep_io_locked(bool host_off, std::string& error) {
             }
         }
     }
+}
+
+void copy_portrait(const std::uint8_t* packed, bool quantize_text4) {
+    if (quantize_text4) copy_portrait_impl<true>(packed);
+    else copy_portrait_impl<false>(packed);
 }
 
 void observe_card() {
@@ -1083,9 +1161,13 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
     const bool dark_frame = !clear && !region &&
         packed[0] == 0x00u && packed[width / 2 - 1] == 0x00u &&
         packed[size - width / 2] == 0x00u && packed[size - 1] == 0x00u;
+    const bool use_text16 = skip_unchanged_check && !clear && !region && !dark_frame &&
+        !changed_pixels_only && page_waveform == PageWaveform::Gray16;
+    const bool use_text4 = skip_unchanged_check && !clear && !region && !dark_frame &&
+        !changed_pixels_only && page_waveform == PageWaveform::Gray8;
     set_performance(true);
     const auto started = esp_timer_get_time();
-    copy_portrait(packed);
+    copy_portrait(packed, use_text4);
     const bool unchanged = !clear && !skip_unchanged_check &&
         std::memcmp(display.front_fb, display.back_fb, framebuffer_bytes) == 0;
     const auto copied = esp_timer_get_time();
@@ -1122,9 +1204,10 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         return false;
     }
     baseline_valid = false;
-    epd_set_leading_skip(!clear && (page_waveform == PageWaveform::Gray16 ||
-                                  page_waveform == PageWaveform::Gray8 ||
-                                  page_waveform == PageWaveform::MonoDu));
+    epd_set_leading_skip(!clear && !use_text16 && !use_text4 &&
+                         (page_waveform == PageWaveform::Gray16 ||
+                          page_waveform == PageWaveform::Gray8 ||
+                          page_waveform == PageWaveform::MonoDu));
     EpdDrawError draw_result;
     constexpr int header_native_columns = 46;
     constexpr int footer_first_native_column = 1128;
@@ -1166,12 +1249,17 @@ bool present(const std::uint8_t* packed, std::size_t size, bool full_clean,
         else draw_result = epd_hl_update_screen_full(&display, MODE_DU, status.temperature_c);
         epd_hl_waveform(&display, &E0470_WAVEFORM);
     } else if (page_waveform == PageWaveform::Gray8) {
-        const auto* fast = turn_gray8.prepare(E0470_GRAY8_WAVEFORM);
+        const EpdWaveform* fast = use_text4 ? text4_v3_table.prepare(E0470_WAVEFORM) : nullptr;
+        if (!fast) fast = turn_gray8.prepare(E0470_GRAY8_WAVEFORM);
         epd_hl_waveform(&display, fast ? fast : &E0470_GRAY8_WAVEFORM);
         draw_result = update();
         epd_hl_waveform(&display, &E0470_WAVEFORM);
+        if (use_text4 && draw_result == EPD_DRAW_SUCCESS) {
+            text_dc_debt_frames = std::min(text_dc_debt_frames + 1, 40);
+        }
     } else {
-        const EpdWaveform* balanced = turn_gray16.prepare(E0470_WAVEFORM);
+        const EpdWaveform* balanced = use_text16 ? text16_v3_table.prepare(E0470_WAVEFORM) : nullptr;
+        if (!balanced) balanced = turn_gray16.prepare(E0470_WAVEFORM);
         if (balanced) {
             epd_hl_waveform(&display, balanced);
             draw_result = update();

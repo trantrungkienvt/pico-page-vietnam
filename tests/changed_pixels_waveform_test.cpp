@@ -182,4 +182,56 @@ int main() {
         for (std::size_t f = 36; f < 39; ++f)
             for (std::size_t b = 0; b < 64; ++b) assert(dst[f * 64 + b] == 0);
     }
+
+    // Verify 21-phase Text16 v3 waveform (18 active + 3 factory E0470 hold, exact DC=0).
+    {
+        constexpr std::size_t du_phases = 20;
+        std::vector<std::uint8_t> du(du_phases * 64, 0);
+        const int du_w[15] = {18, 17, 16, 16, 16, 15, 15, 14, 14, 13, 13, 12, 11, 10, 7};
+        for (unsigned fr = 0; fr < 15; ++fr)
+            for (int i = 0; i < du_w[fr]; ++i) put(du.data(), static_cast<std::size_t>(18 - du_w[fr] + i), 15, fr, 2);
+
+        std::vector<std::uint8_t> dst(kText16V3Phases * 64, 0xA5);
+        assert(build_text16_v3_waveform(du.data(), du.size(), du_phases, dst.data(), dst.size()));
+        // 0->15 = 18W (0..17), 15->0 = 18B (0..17) -> exact 0 net DC
+        int b15_0 = 0, w0_15 = 0;
+        for (std::size_t f = 0; f < 18; ++f) {
+            assert(get(dst.data(), f, 15, 0) == 2); ++w0_15;
+            assert(get(dst.data(), f, 0, 15) == 1); ++b15_0;
+        }
+        assert(b15_0 == 18 && w0_15 == 18);
+        // 14->15 = 7W right-aligned (11..17), 15->14 = 1B at phase 17 (full 16-level AA preserved)
+        for (std::size_t f = 0; f < 11; ++f) assert(get(dst.data(), f, 15, 14) == 0);
+        for (std::size_t f = 11; f < 18; ++f) assert(get(dst.data(), f, 15, 14) == 2);
+        for (std::size_t f = 0; f < 17; ++f) assert(get(dst.data(), f, 14, 15) == 0);
+        assert(get(dst.data(), 17, 14, 15) == 1);
+        // Transitive DC (15->8->0->15): 4B + 14B = 18B vs 18W = exact 0
+        int b_15_8 = 0, b_8_0 = 0;
+        for (std::size_t f = 0; f < 18; ++f) {
+            if (get(dst.data(), f, 8, 15) == 1) ++b_15_8;
+            if (get(dst.data(), f, 0, 8) == 1) ++b_8_0;
+        }
+        assert(b_15_8 == 4 && b_8_0 == 14);
+        // 0->0 gentle 3B reinforce (15..17), 15->15 single 1W tick at phase 17
+        for (std::size_t f = 0; f < 15; ++f) assert(get(dst.data(), f, 0, 0) == 0);
+        for (std::size_t f = 15; f < 18; ++f) assert(get(dst.data(), f, 0, 0) == 1);
+        for (std::size_t f = 0; f < 17; ++f) assert(get(dst.data(), f, 15, 15) == 0);
+        assert(get(dst.data(), 17, 15, 15) == 2);
+        // Trailing 3 hold phases (18..20) all zero
+        for (std::size_t f = 18; f < kText16V3Phases; ++f)
+            for (std::size_t b = 0; b < 64; ++b) assert(dst[f * 64 + b] == 0);
+    }
+
+    // Verify 19-phase Text4 v3 waveform (16 active + 3 factory E0470 hold, exact DC=0).
+    {
+        std::vector<std::uint8_t> dst(kText4V3Phases * 64, 0xA5);
+        assert(build_text4_v3_waveform(dst.data(), dst.size()));
+        for (std::size_t f = 0; f < 16; ++f) {
+            assert(get(dst.data(), f, 15, 0) == 2);
+            assert(get(dst.data(), f, 0, 15) == 1);
+        }
+        assert(get(dst.data(), 15, 15, 15) == 2);
+        for (std::size_t f = 16; f < kText4V3Phases; ++f)
+            for (std::size_t b = 0; b < 64; ++b) assert(dst[f * 64 + b] == 0);
+    }
 }
