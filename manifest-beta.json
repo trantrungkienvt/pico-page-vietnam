@@ -3,14 +3,14 @@
   "channel": "beta",
   "board": "read_pico",
   "layout": "ota7",
-  "version": "2.3.0-beta.8",
+  "version": "2.3.0-beta.9",
   "published_at": "2026-12-30",
-  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.8-read_pico.bin",
-  "size": 3569360,
-  "sha256": "80cfe357f22da3e6bf85fceeb77c36c42e6b4a37d553f08f11cb4630ade79f8c",
+  "url": "https://raw.githubusercontent.com/trantrungkienvt/pico-page-vietnam/gh-pages/pico-page-vietnam-2.3.0-beta.9-read_pico.bin",
+  "size": 3574048,
+  "sha256": "993eac8f976e7add439753c752eea8e114faf9f220f0eeb1c26c74e6449ca721",
   "data_schema": {
     "progress": 2,
     "config": 1
   },
-  "notes": "- Balanced 39 pha Low-Ghost 16 mức xám thật: giữ nguyên độ nét 16 mức xám chuẩn hãng E0470 (hết răng cưa), thêm +2W xóa chữ (0..14->15) và giữ nền trắng 1W không trôi DC\n- Tăng tốc mở máy sau Deep Sleep / Auto Power-Off (cắt ~3–5 giây): nhảy thẳng vào sách đang đọc, hoãn quét thư viện SD, cache book_id bền vững trên SD (bỏ hash lại EPUB), tắt SPIRAM memtest, bỏ quét 112 địa chỉ I2C thừa & mount SD song song\n- Gộp xả cân bằng DC vào đúng 1 nhịp Full Refresh gọn (16–22 đen -> 13 trắng -> 3 hold) & ghi log đo thời gian mở máy vào sleep_diag.log\n- Fast 34 pha (Gray8 + 4 pha trắng đuôi) & 1-bit DU 24 pha (Anti-aliasing Off)\n- Tự động Full Clean cho trang có ảnh minh họa, đệm lùi trang tức thì (prev_bitmap), giữ rail cao áp 30s, bỏ memcmp thừa & lật trang tức thì K1/K3"
+  "notes": "Firmware update for Read Pico (Pico Page VietNam)."
 }
