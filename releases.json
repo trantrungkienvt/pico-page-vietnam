@@ -18,8 +18,8 @@
       "file": "pico-page-vietnam-2.2.0-read_pico.bin",
       "size": 3563104,
       "sha256": "10f32e0ea23bf826eecd594399bca27d4b4d3c32e9de7043406aaef29f7ff4c5",
-      "notes": "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×) for system-wide interface scaling.\n• Moved Battery & Usage to top-level Settings and added sleep_diag.log for standby diagnostics.\n• Redesigned Controls & Touch with quick modal dropdowns, added None & Library actions, and set K2 default to Library.\n• Power Button page turning while reading (short press turns page, 0.45s hold sleeps, 1.5s hold opens Power Menu).\n• Motion Gesture page turns: Back Double-Tap (Quiet Valley + table-placement rejection) & Wrist Flick with 3 sensitivity levels.\n• Full-page Book Finished (100%) screen with large cover, reading stats, and Next Book (Title - Author).\n• EPUB CSS Package 1 (Vietnamese text-transform, vh/vw units, line-through, subscript).\n• Grid Library view by default and vertically centered progress percentage on Stack lockscreen.",
-      "notes_vi": "• UI Font Scale (1.0× / 1.1× / 1.2× / 1.3×) chỉnh cỡ chữ toàn giao diện.\n• Đưa Battery & Usage ra ngoài Settings chính & thêm sleep_diag.log theo dõi pin.\n• Controls & Touch dạng Drop List chọn nhanh, thêm tùy chọn None & Library, đặt K2 mặc định là Library.\n• Nút Power lật trang khi đọc (nhấn ngắn lật trang, giữ 0.45s ngủ, giữ 1.5s mở Power Menu).\n• Cử chỉ chuyển động lật trang (Motion Gesture): Gõ đúp mặt lưng (Quiet Valley + chống đặt xuống bàn) & Lắc cổ tay (Wrist Flick) với 3 mức độ nhạy.\n• Trang kết sách toàn màn hình (Finished · 100%) với bìa lớn, thống kê đọc & nút mở sách kế tiếp (Tên sách - Tác giả).\n• CSS EPUB Gói 1 (text-transform tiếng Việt, vh/vw, gạch ngang line-through, chỉ số dưới sub).\n• Library mặc định dạng Grid & canh giữa % tiến độ ở màn hình khóa Stack."
+      "notes": "• UI Font Scale\n• Battery & Usage\n• Power Button page turning while reading\n• Motion Gestures: Back Double-Tap and Wrist Flick\n• Full-page Book Finished screen (Finished · 100%)\n• Enhanced EPUB CSS",
+      "notes_vi": "• UI Font Scale\n• Battery & Usage\n• Nút Power lật trang khi đọc\n• Cử chỉ chuyển động (Motion Gesture): Gõ đúp mặt lưng và Lắc cổ tay (Wrist Flick)\n• Trang kết sách toàn màn hình (Finished · 100%)\n• CSS EPUB nâng cao"
     },
     {
       "version": "2.1.0",
@@ -27,8 +27,8 @@
       "file": "pico-page-vietnam-2.1.0-read_pico.bin",
       "size": 3547088,
       "sha256": "30e4831c66a9851fe602877710c3ad232e636d5a3307333709becdcb794e5bf4",
-      "notes": "• Reading Line (Off/Dash/Dot, Text/Full) & maximized Typography Live Preview.\n• New Bookshelf lockscreens: Stack v2 (with chapter & progress) and 35mm Film.\n• Battery & Usage manager: 7-day chart, voltage, 48h estimate & Hourly Usage.\n• Direct-IP 3-tab Wi-Fi Transfer (SD manager, 684×1216 Lock Screen cropper, 64 KB FileImport).\n• 32-phase Balanced GL16 (ink=0, +33% anti-ghosting, queued turns), Anti-aliasing On/Off & sharper EPUB images.\n• K1/K2/K3 None option, Embedded fonts toggle, 8 KB USB DMA & 1 MB PSRAM image cache.",
-      "notes_vi": "• Reading Line (Off/Dash/Dot, Text/Full) & mở rộng tối đa Live Preview.\n• Màn hình khóa mới: Stack v2 (kèm chương & tiến độ) và 35mm Film.\n• Quản lý pin (Battery & Usage): biểu đồ 7 ngày, điện áp V, ước tính 48h & Hourly Usage.\n• Wi-Fi Transfer IP trực tiếp 3 tab (quản lý SD, crop Lock Screen 684×1216, FileImport 64 KB).\n• Balanced 32 pha (ink=0, +33% xóa trắng GL16, xếp hàng lật trang), Anti-aliasing On/Off & ảnh EPUB sắc nét hơn.\n• Tùy chọn None cho K1/K2/K3, Embedded fonts, USB DMA 8 KB & đệm ảnh 1 MB PSRAM."
+      "notes": "• Reading Line & Typography\n• New lockscreens: Added Stack and 35mm Film layouts in Bookshelf Collage\n• Battery & Usage manager\n• New Wi-Fi Transfer\n• E-Ink & EPUB display improvements\n• Stable / Beta OTA channels",
+      "notes_vi": "• Reading Line & Typography\n• Màn hình khóa mới: Thêm 2 giao diện Stack và 35mm Film trong Bookshelf collage\n• Quản lý pin (Battery & Usage)\n• Wi-Fi Transfer mới\n• Hiển thị E-Ink & EPUB\n• Kênh OTA Stable / Beta"
     },
     {
       "version": "2.0.1",
@@ -45,8 +45,8 @@
       "file": "pico-page-vietnam-2.0.0-read_pico.bin",
       "size": 3317600,
       "sha256": "7cf41f7466f56a3ca6bae5542648635cc045b4808c81daf5af84f722deafa087",
-      "notes": "• Complete Literata Duo editorial E-Ink UI redesign across all tabs, reading menus, modals, and sub-screens.\n• Unified 1-row in-book menu (Contents · Layout · Sync · Mode) with enlarged Live Preview and wrap-around pagination.\n• New Bookshelf Collage lock screen with 15° tilted real book covers, Recent/Random toggle, custom title, and live preview.\n• Upgraded File Explorer with Copy/Paste, Move, Rename, New Folder, and Delete.\n• Added Header & Footer dropdown menus and readable PicoPage/books/<Book Name>/ progress folders.\n• Updated Help hardware guide for Read Pico (K1/K2/K3 & 3×3 touch) and fixed Quick Jump cursor & truncated labels.",
-      "notes_vi": "• Thiết kế lại toàn bộ giao diện theo phong cách Literata Duo gọn gàng, tương phản cao trên mọi tab và màn hình con.\n• Gộp menu đọc sách thành 1 hàng (Contents · Layout · Sync · Mode), mở rộng khung Live Preview và lật trang xoay vòng.\n• Thêm màn hình khóa Bookshelf Collage ghép bìa sách thật nghiêng 15°, chọn Recent/Random, tiêu đề tùy chỉnh và xem trước.\n• Nâng cấp File Explorer với đầy đủ Copy/Paste, Move, Rename, New Folder và Delete.\n• Thêm menu droplist cho Header & Footer và lưu tiến độ theo tên sách dễ đọc trong PicoPage/books/.\n• Cập nhật Help chuẩn phần cứng Read Pico (K1/K2/K3 & lưới 3×3), sửa canh giữa con trỏ Quick Jump và lỗi cắt chữ."
+      "notes": "• Complete Literata Duo UI redesign with clean, high-contrast styling across all screens.\n• Introduced Bookshelf Collage lockscreen\n• Upgraded File Explorer with full file operations",
+      "notes_vi": "• Làm mới toàn bộ giao diện theo phong cách Literata Duo gọn gàng, độ tương phản cao và đồng nhất mọi màn hình.\n• Ra mắt màn hình khóa Bookshelf Collage\n• Nâng cấp File Explorer đầy đủ thao tác"
     }
   ]
 }
